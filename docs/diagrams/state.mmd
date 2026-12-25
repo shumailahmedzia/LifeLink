@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> Open : hospital posts request
+  Open --> Matched : donor accepts
+  Matched --> Fulfilled : hospital confirms
+  Open --> Cancelled : cancel
+  Matched --> Cancelled : cancel
+  Fulfilled --> [*]
+  Cancelled --> [*]

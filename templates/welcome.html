@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=8">{% endblock %}
+{% block content %}
+{% from "_parts.html" import icon %}
+<section class="brand">
+  <p class="logo">{{ icon('drop') }}<span>LifeLink</span></p>
+  <div><h1>Blood donation network</h1>
+  <p>Connecting verified hospitals with compatible donors.</p></div>
+  <svg viewBox="0 0 100 140" aria-hidden="true"><path d="M50 3C50 3 8 62 8 93a42 42 0 0 0 84 0C92 62 50 3 50 3Z"/></svg>
+</section>
+<section class="access">
+  <div>
+    <h2>Select an account</h2>
+    <a href="/as/hospital">{{ icon('hospital') }}<span><b>Hospital</b><small>Create and manage blood requests</small></span>{{ icon('arrow') }}</a>
+    <a href="/as/donor">{{ icon('drop') }}<span><b>Donor</b><small>View and respond to requests</small></span>{{ icon('arrow') }}</a>
+    <a href="/as/admin">{{ icon('user') }}<span><b>Administrator</b><small>Verify hospitals and review requests</small></span>{{ icon('arrow') }}</a>
+    <p class="muted">Test environment. Sign-in is turned off.</p>
+  </div>
+</section>
+{% endblock %}

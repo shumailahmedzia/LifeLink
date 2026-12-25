@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=8">{% endblock %}
+{% block content %}
+{% from "_parts.html" import icon %}
+{% set active = board|selectattr('donations')|list %}
+<div class="head"><div><h1>Top donors</h1><p class="muted">{% if active %}{{ totals.donations }} donation{{ '' if totals.donations==1 else 's' }} from {{ active|length }} donor{{ '' if active|length==1 else 's' }}.{% else %}No donations recorded yet.{% endif %}</p></div>
+{% if me.role=='donor' %}<a class="btn ghost" href="/profile">View profile</a>{% endif %}</div>
+<div class="cols">
+<section class="card"><h2>All donors</h2>
+  {% if board %}{% set most = board[0].donations or 1 %}
+  <div class="table-box"><table class="ranks">
+    <thead><tr><th>Rank</th><th>Donor</th><th>Group</th><th>Badge</th><th>Donations</th></tr></thead>
+    <tbody>{% for d in board %}<tr {% if d.id==me.id %}class="mine"{% endif %}>
+      <td class="place">{{ d.rank if d.donations else '–' }}</td>
+      <td><b>{{ d.name }}</b>{% if d.id==me.id %} <span class="tag">You</span>{% endif %}<br><small>{{ d.city }}</small></td>
+      <td><span class="blood">{{ d.group }}</span></td><td class="nowrap"><i class="medal {{ d.badge.split()[0]|lower }}"></i>{{ d.badge.split()[0] }}</td>
+      <td><span class="meter"><i style="width:{{ 100 * d.donations / most }}%"></i></span><b>{{ d.donations }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<p class="empty">No donors have joined yet.</p>{% endif %}
+</section>
+<section class="card"><h2>Badge tiers</h2>
+  <ul class="tiers">{% for name, need in [('Bronze',1),('Silver',5),('Gold',10)] %}
+    <li><i class="medal {{ name|lower }}"></i><div><b>{{ name }} Lifesaver</b><small>{{ need }} donation{{ '' if need==1 else 's' }} or more</small></div></li>{% endfor %}</ul>
+  <p class="muted">Donors with the same number of donations share a rank.</p>
+</section></div>
+{% endblock %}

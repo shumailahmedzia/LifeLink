@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=8">{% endblock %}
+{% from "_parts.html" import icon %}
+{% from "_dash.html" import request_list, plural %}
+{% block content %}
+{% set can = me.available and not wait %}
+<div class="head"><div><h1>{{ me.name }}</h1><p class="muted">Blood group {{ me.blood_group }}, {{ me.city }}</p></div></div>
+<section class="card status">
+  <div class="grow"><h2>{% if wait %}Next eligible in {{ plural(wait, 'day') }}{% elif not me.available %}Marked as unavailable{% else %}Eligible to donate{% endif %}</h2>
+    <p class="muted">{% if not me.available %}You will not receive new requests.{% elif wait %}New requests resume after the waiting period.{% else %}You will be notified of compatible requests.{% endif %}</p></div>
+  <form method="post" action="/availability"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="home">
+    <button class="btn ghost">{{ 'Set as unavailable' if me.available else 'Set as available' }}</button></form>
+</section>
+<section class="card"><h2>Requests</h2>
+{% if requests %}{{ request_list(requests[:5], 'donor', can=can) }}
+  {% if requests|length > 5 %}<p><a class="link" href="/activity">See all {{ requests|length }}</a></p>{% endif %}
+{% else %}<div class="blank">{{ icon('heart') }}<p><b>No compatible requests</b><br>New requests will be listed here.</p></div>{% endif %}
+</section>
+{% if me.donations %}<p class="muted">{{ plural(me.donations, 'donation') }} recorded. <a class="link" href="/certificate">View certificate</a></p>{% endif %}
+{% endblock %}

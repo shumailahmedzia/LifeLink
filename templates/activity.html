@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/activity.css') }}?v=8">{% endblock %}
+{% from "_parts.html" import act, icon %}
+{% block content %}
+<div class="head"><div><h1>Requests</h1>
+  <p class="muted">{{ {'donor':'Requests you can help with, and the ones you accepted.','hospital':'Every request your hospital has posted.','admin':'Every request on LifeLink.'}[me.role] }}</p></div>
+  {% if requests %}<a class="btn ghost" href="/export.csv">{{ icon('download') }}Export CSV</a>{% endif %}</div>
+  <section class="card"><h2 class="sr">Requests</h2>
+  {% if requests %}
+    <div class="filters" id="filters" hidden>
+      <div class="chips" role="group" aria-label="Status">
+        <button type="button" data-state="" aria-pressed="true">All <b>{{ requests|length }}</b></button>
+        {% for s in ['Open','Matched','Fulfilled','Cancelled'] %}{% set n = requests|selectattr('state','equalto',s)|list|length %}
+        {% if n %}<button type="button" data-state="{{ s }}" aria-pressed="false">{{ s }} <b>{{ n }}</b></button>{% endif %}{% endfor %}
+      </div>
+      <div class="fields">
+        <label class="grow"><span class="sr">Search requests</span><input type="search" id="find-text" placeholder="Search group, city, hospital or number" autocomplete="off"></label>
+        <label><span class="sr">Urgency</span><select id="find-urgency"><option value="">Any urgency</option><option>Critical</option><option>Normal</option></select></label>
+      </div>
+      <p class="result"><span id="result" role="status"></span> <button type="button" class="clear link" id="clear" hidden>Clear filters</button></p>
+    </div>
+    <table class="requests" id="requests">
+      <thead><tr><th>Group</th><th>{{ 'City' if me.role=='hospital' else 'Hospital and city' }}</th><th>Units</th><th>Urgency</th><th>Status</th><th>Posted</th><th><span class="sr">Actions</span></th></tr></thead>
+      <tbody>
+      {% for r in requests %}
+      <tr data-state="{{ r.state }}" data-urgency="{{ r.urgency }}" data-text="#{{ r.id }} {{ r.blood_group }} {{ r.city }} {{ r.hospital }} {{ (r.donor or '') if me.role!='donor' }}">
+        <td class="c-group"><span class="blood">{{ r.blood_group }}</span> <small>#{{ r.id }}</small></td>
+        <td class="c-place">{% if me.role=='hospital' %}{{ r.city }}{% else %}{{ r.hospital }}<small>{{ r.city }}</small>{% endif %}</td>
+        <td data-label="Units">{{ r.units }}</td>
+        <td data-label="Urgency">{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% else %}{{ r.urgency }}{% endif %}</td>
+        <td class="c-state"><span class="tag {{ r.state }}">{{ r.state }}</span></td>
+        <td data-label="Posted">{{ r.created|when }}</td>
+        <td class="c-act"><div class="actions"><a class="btn small ghost" href="/request/{{ r.id }}" aria-label="{{ 'Help with' if me.role=='donor' and r.state=='Open' else 'View' }} request {{ r.id }}">{{ 'Respond' if me.role=='donor' and r.state=='Open' else 'View' }}</a>
+          {% if me.role=='admin' and r.state in ['Open','Matched'] %}{{ act(r,'cancel','Remove',csrf,'btn small danger','Remove this request as fake?') }}{% endif %}</div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="empty" id="no-match" hidden>No request matches these filters.</p>
+  {% else %}
+    <div class="nothing">{{ icon('drop') }}
+      <h3>{{ 'No compatible requests' if me.role=='donor' else 'No requests yet' }}</h3>
+      <p class="muted">{{ {'donor':'You will be notified when one is posted.','hospital':'Requests you post will be listed here.','admin':'Requests will be listed here once hospitals post them.'}[me.role] }}</p>
+      {% if me.role=='hospital' and me.verified %}<a class="btn" href="/new">New request</a>{% endif %}
+    </div>
+  {% endif %}
+  </section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/activity.js') }}?v=8"></script>{% endblock %}

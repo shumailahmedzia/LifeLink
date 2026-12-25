@@ -1,0 +1,58 @@
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{{ {
+'drop':'<path fill="currentColor" stroke="none" d="M12 2S4.5 11.3 4.500 15.500a7.500 7.500 0 0 0 15 0C19.500 11.300 12 2 12 2Z"/>',
+'home':'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+'search':'<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+'list':'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+'trophy':'<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 20h8"/>',
+'book':'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
+'user':'<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/>',
+'play':'<circle cx="12" cy="12" r="8.500"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/>',
+'plus':'<path d="M12 5v14M5 12h14"/>','menu':'<path d="M4 7h16M4 12h16M4 17h16"/>',
+'moon':'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/>',
+'bell':'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
+'check':'<path d="m5 12.500 4.500 4.500L19 7.500"/>','alert':'<path d="M12 4 2.500 20h19zM12 10v4.500M12 17.500h.01"/>',
+'clock':'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>',
+'pin':'<path d="M12 21s-7-6.500-7-11.500a7 7 0 0 1 14 0C19 14.500 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/>',
+'phone':'<path d="M5 4h4l1.500 5-2.500 1.500a12 12 0 0 0 5.500 5.500L15 13.500l5 1.500v4c-9 1-16-6-15-15Z"/>',
+'download':'<path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/>','print':'<path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/>',
+'hospital':'<path d="M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4"/>',
+'heart':'<path d="M12 20S3.500 14.500 3.500 8.800A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 1.800C20.500 14.500 12 20 12 20Z"/>',
+'arrow':'<path d="M5 12h14M13 6l6 6-6 6"/>'}[name]|safe }}</svg>{% endmacro %}
+
+{# A blood bag filled to `level` percent. Always print the real number beside it. #}
+{% macro bag(group, level=100, status='good') %}<span class="bag {{ status }}{{ ' empty-bag' if not level }}" style="--level:{{ level }}%" aria-hidden="true"><i class="fill"></i><b>{{ group }}</b></span>{% endmacro %}
+
+{% macro act(r, action, label, csrf, cls='btn', confirm='') %}
+<form method="post" action="/requests/{{ r.id }}/{{ action }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="{{ cls }}">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro request_table(requests, empty, csrf='', admin=false) %}
+{% if requests %}
+<div class="table-box"><table class="stack">
+  <thead><tr><th>Group</th><th>Hospital</th><th>City</th><th>Units</th><th>Urgency</th><th>Status</th><th>Posted</th><th><span class="sr">Actions</span></th></tr></thead>
+  <tbody>
+  {% for r in requests %}
+  <tr>
+    <td><span class="blood">{{ r.blood_group }}</span></td>
+    <td data-label="Hospital">{{ r.hospital }}</td><td data-label="City">{{ r.city }}</td><td data-label="Units">{{ r.units }}</td>
+    <td data-label="Urgency">{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% else %}{{ r.urgency }}{% endif %}</td>
+    <td data-label="Status"><span class="tag {{ r.state }}">{{ r.state }}</span></td>
+    <td data-label="Posted" class="nowrap">{{ r.created|when }}</td>
+    <td><div class="actions"><a class="btn small ghost" href="/request/{{ r.id }}" aria-label="View request {{ r.id }}">View</a>
+      {% if admin and r.state in ['Open','Matched'] %}{{ act(r,'cancel','Remove',csrf,'btn small danger','Remove this request as fake?') }}{% endif %}</div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="empty">{{ empty }}</p>{% endif %}
+{% endmacro %}
+
+{% macro alerts(inbox) %}
+<section class="card">
+  <h2>Alerts</h2><p class="muted">Simulated SMS and email</p>
+  {% for m in inbox %}<div class="alert"><small>{{ m.channel }} · {{ m.created|when }}</small><p>{{ m.message }}</p></div>
+  {% else %}<p class="empty">No alerts yet.</p>{% endfor %}
+</section>
+{% endmacro %}

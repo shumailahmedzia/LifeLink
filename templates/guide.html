@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=8">{% endblock %}
+{% block content %}
+{% from "_parts.html" import icon %}
+<div class="head"><div><h1>Blood compatibility</h1><p class="muted">Red cell compatibility by blood group.</p></div></div>
+
+<section class="card explorer">
+  <div class="head"><h2>Compatibility</h2>
+    <div class="toggle" role="group" aria-label="Direction">
+      <button type="button" data-mode="give" aria-pressed="true">Donate to</button><button type="button" data-mode="get" aria-pressed="false">Receive from</button>
+    </div></div>
+  <div class="groups" role="group" aria-label="Blood group">{% for g in groups %}<button type="button" data-pick="{{ g }}" aria-pressed="false">{{ g }}</button>{% endfor %}</div>
+  <p class="answer" id="answer" aria-live="polite"></p>
+    <div class="table-box"><table class="matrix">
+    <caption>Red cell compatibility. Rows are patients, columns are donors.</caption>
+    <thead><tr><th scope="col">Patient</th>{% for g in groups %}<th scope="col">{{ g }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for p in groups %}<tr><th scope="row">{{ p }}</th>{% for d in groups %}{% set ok = d in compatible[p] %}<td data-p="{{ p }}" data-d="{{ d }}" class="{{ 'yes' if ok }}">{% if ok %}{{ icon('check') }}<span class="sr">Yes</span>{% else %}<span aria-hidden="true">·</span><span class="sr">No</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>Eligibility check</h2>
+  <p class="muted">Basic screening only. This is not medical advice.</p>
+  <form id="check">
+    <fieldset><legend>Are you 18 or older?</legend><label><input type="radio" name="age" value="yes" required> Yes</label><label><input type="radio" name="age" value="no"> No</label></fieldset>
+    <fieldset><legend>Do you feel healthy today?</legend><label><input type="radio" name="well" value="yes" required> Yes</label><label><input type="radio" name="well" value="no"> No</label></fieldset>
+    <fieldset><legend>Can you travel to donate at the moment?</legend><label><input type="radio" name="free" value="yes" required> Yes</label><label><input type="radio" name="free" value="no"> No</label></fieldset>
+    <label class="date">Last donation <span class="muted">(leave empty if you have never donated)</span><input type="date" name="last"></label>
+    <button class="btn">Check</button>
+  </form>
+  <div id="verdict" role="status" hidden></div>
+  <p class="muted small-print">Real rules differ between blood banks and cover much more than this. Always confirm with medical staff.</p>
+</section>
+<script>const GUIDE = {compatible: {{ compatible|tojson }}, gap: {{ gap|tojson }}, mine: {{ (me.blood_group if me and me.role=='donor' else 'O-')|tojson }}};</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=8"></script>{% endblock %}

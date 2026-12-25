@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=8">{% endblock %}
+{% from "_parts.html" import icon, bag %}
+{% block content %}
+{% if me.donations %}
+<div class="head no-print"><div><h1>Your certificate</h1><p class="muted">Print it, or choose "Save as PDF" in the print window.</p></div>
+  <div class="actions"><a class="btn ghost" href="/profile">Back to profile</a><button class="btn" type="button" onclick="print()">{{ icon('print') }}Print</button></div></div>
+<article class="cert">
+  <div class="cert-side"><strong>{{ me.blood_group }}</strong><span>Blood group</span></div>
+  <div class="cert-body">
+    <p class="cert-logo">{{ icon('drop') }}LifeLink</p>
+    <h2>Certificate of thanks</h2>
+    <p>Presented to</p>
+    <p class="cert-name">{{ me.name }}</p>
+    <p class="cert-text">for {{ me.donations }} blood donation{{ '' if me.donations==1 else 's' }} recorded on LifeLink. Every one gave a patient a better chance.</p>
+    <dl><div><dt>Donations</dt><dd>{{ me.donations }}</dd></div><div><dt>Badge</dt><dd>{{ me.badge }}</dd></div><div><dt>City</dt><dd>{{ me.city }}</dd></div><div><dt>Date</dt><dd>{{ today.strftime('%d %b %Y') }}</dd></div></dl>
+    <p class="cert-note">LifeLink student demo certificate. Not a medical document.</p>
+  </div>
+</article>
+{% else %}
+<div class="error-page"><div style="--bag:96px">{{ bag(me.blood_group, 0, 'good') }}</div>
+  <h1>Your certificate is waiting</h1><p class="muted">It unlocks after your first donation through LifeLink.</p>
+  <a class="btn" href="/dashboard">See requests for you</a></div>
+{% endif %}
+{% endblock %}

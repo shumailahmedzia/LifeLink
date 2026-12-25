@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_parts.html" import icon %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=8">{% endblock %}
+{% block content %}
+<div class="head"><div><h1>New blood request</h1><p class="muted">Eligible donors are notified when you submit.</p></div></div>
+{% if not me.verified %}<p class="notice">An admin must verify your hospital before you can post requests. You can still try the preview.</p>{% endif %}
+<div class="compose">
+<form method="post" action="/requests" class="card" id="request">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset><legend>Patient's blood group</legend>
+  <div class="picker">{% for g in groups %}<label><input type="radio" name="blood_group" value="{{ g }}" {{ 'checked' if g==picked }}><span>{{ g }}</span></label>{% endfor %}</div></fieldset>
+  <div class="fields">
+    <div><label for="units">Units (1 to 10)</label>
+      <div class="stepper"><button type="button" data-step="-1" aria-label="Fewer units">−</button>
+      <input type="number" name="units" id="units" value="1" min="1" max="10" required>
+      <button type="button" data-step="1" aria-label="More units">+</button></div></div>
+    <label>City<select name="city">{% for c in cities %}<option {{ 'selected' if c==picked_city }}>{{ c }}</option>{% endfor %}</select></label>
+  </div>
+  {% set reach = {'Normal':'Within 200 km', 'Critical':'Within 1,500 km'} %}
+  <fieldset><legend>Urgency</legend>
+  <div class="options">{% for u in urgency %}<label class="option"><input type="radio" name="urgency" value="{{ u }}" {{ 'checked' if loop.first }}><span><b>{{ u }}</b><small>{{ reach[u] }}</small></span></label>{% endfor %}</div></fieldset>
+  {% set about = {'urgency':'Nearest donors first. Critical alerts everyone eligible, Normal alerts the closest five.',
+                  'city':'Only donors in the request city, even when it is critical.',
+                  'group':"Everyone eligible, listing donors with the patient's own group first."} %}
+  <details class="extra"><summary>More options</summary><fieldset><legend>Donor matching</legend>
+  <div class="options three">{% for k, s in strategies.items() %}<label class="option"><input type="radio" name="strategy" value="{{ k }}" {{ 'checked' if k=='urgency' }}><span><b>{{ s.label }}</b><small>{{ about.get(k, '') }}</small></span></label>{% endfor %}</div></fieldset></details>
+  <p class="peek"><a class="link" href="#preview" id="peek">See who will be alerted</a></p>
+  <div class="actions"><button class="btn" id="post" {{ 'disabled' if not me.verified }}>Submit request</button><a class="btn ghost" href="/dashboard">Back</a></div>
+</form>
+<aside class="card preview" id="preview" aria-label="Preview">
+  <h2>Donors to be notified</h2>
+  <div id="result" aria-live="polite" aria-busy="true">
+    <p class="reach"><span class="num" id="reach">–</span> <span id="reach-text">Checking donors…</span></p>
+    <p id="advice" class="advice" hidden></p>
+  </div>
+  <button type="button" class="btn small ghost" id="retry" hidden>Try again</button>
+  <ol class="people" id="people"></ol>
+  <p class="muted more" id="more" hidden></p>
+  <div id="skipped" hidden><h3>Compatible but not eligible</h3><ul id="reasons"></ul></div>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/request.js') }}?v=8"></script>{% endblock %}

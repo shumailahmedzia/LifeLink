@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="narrow"><p><a href="/">← Back</a></p><h2>Join LifeLink</h2>
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>I am a<select name="role">
+    <option value="donor">Donor</option>
+    <option value="hospital" {{ 'selected' if role=='hospital' }}>Hospital</option></select></label>
+  <label>Name<input name="name" required></label>
+  <label>Email<input type="email" name="email" required></label>
+  <label>Password<input type="password" name="password" minlength="6" required></label>
+  <label>City<select name="city">{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></label>
+  <label>Phone<input name="phone"></label>
+  <label>Blood group (donors)<select name="blood_group">{% for g in groups %}<option>{{ g }}</option>{% endfor %}</select></label>
+  <button class="btn">Create account</button>
+</form></main>
+{% endblock %}

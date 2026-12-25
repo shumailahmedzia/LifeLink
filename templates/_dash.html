@@ -1,0 +1,78 @@
+{# Panels shared by the donor, hospital and admin dashboards #}
+{% from "_parts.html" import act, bag %}
+
+{% macro plural(n, word) %}{{ n }} {{ word }}{{ '' if n==1 else 's' }}{% endmacro %}
+
+{% macro supply_panel(supply, mine='') %}
+<section class="card supply">
+  <h2>Blood supply</h2>
+  <p class="muted">Eligible donors compatible with each patient group.</p>
+  <ul>
+  {% for s in supply %}
+    <li class="{{ 'mine' if s.group==mine }}">
+      {{ bag(s.group, s.level, s.status) }}
+      <div><span class="sr">{{ s.group }}:</span>
+        <b>{{ plural(s.can_help, 'donor') }}</b>
+        <span>{{ plural(s.needed, 'unit') if s.needed else 'None' }} needed</span>
+        <span class="level {{ s.status }}">{{ 'No donors' if not s.can_help else {'critical':'Shortage','low':'Running low','good':'Enough'}[s.status] }}</span>
+        {% if s.group==mine %}<small>Your group</small>{% endif %}
+      </div>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endmacro %}
+
+{% macro trend_panel(trend, empty) %}
+{% set most = trend|map(attribute='count')|max %}
+{% set total = trend|sum(attribute='count') %}
+<section class="card trend">
+  <h2>Requests posted</h2>
+  <p class="muted">Last {{ trend|length }} days, {{ total }} in total</p>
+  {% if total %}
+  {% set top = [4, most + most % 2]|max %}
+  <div class="chart" data-chart tabindex="0" role="group" aria-label="Requests posted per day. Use the left and right arrow keys to read each day.">
+    <div class="axis" aria-hidden="true"><span>{{ top }}</span><span>{{ top // 2 }}</span><span>0</span></div>
+    <div class="plot">
+      {% set ns = namespace(labelled=false) %}
+      {% for t in trend %}<div class="slot" data-count="{{ t.count }}" data-label="{{ t.label }}">
+        {% if t.count %}<i style="height:{{ (100 * t.count / top)|round(1) }}%">{% if t.count==most and not ns.labelled %}{% set ns.labelled = true %}<em>{{ t.count }}</em>{% endif %}</i>{% endif %}
+      </div>{% endfor %}
+    </div>
+    <div class="days" aria-hidden="true"><span>{{ trend[0].label }}</span><span>{{ trend[trend|length // 2].label }}</span><span>Today</span></div>
+    <div class="tip" role="status" hidden><b></b> <span></span></div>
+  </div>
+  <details><summary>Show as a table</summary><div class="table-box"><table>
+    <thead><tr><th>Day</th><th>Requests</th></tr></thead>
+    <tbody>{% for t in trend|reverse %}<tr><td>{{ t.label }}</td><td>{{ t.count }}</td></tr>{% endfor %}</tbody>
+  </table></div></details>
+  {% else %}<div class="blank">{{ empty }}</div>{% endif %}
+</section>
+{% endmacro %}
+
+{# One line per request: what is needed, where it stands, and one button. #}
+{% macro request_list(requests, role, csrf='', can=true) %}
+<ul class="requests">
+{% for r in requests %}
+  <li>
+    <span class="blood large">{{ r.blood_group }}</span>
+    <div class="grow">
+      <b>{% if role=='hospital' %}{{ plural(r.units, 'unit') }} in {{ r.city }}{% else %}{{ r.hospital }} needs {{ plural(r.units, 'unit') }} in {{ r.city }}{% endif %}</b>
+      {% if r.urgency=='Critical' and r.state=='Open' %}<span class="tag crit">Critical</span>{% endif %}
+      <p class="muted">
+      {%- if r.state=='Open' and role=='donor' %}{{ 'Compatible with your blood group.' if can else 'Compatible, but you are not currently eligible.' }}
+      {%- elif r.state=='Open' and r.alerted %}Awaiting donor. {{ plural(r.alerted, 'donor') }} notified.
+      {%- elif r.state=='Open' %}No eligible donor found.
+      {%- elif r.state=='Matched' and role=='donor' %}Accepted. Contact the hospital to arrange a time.
+      {%- elif r.state=='Matched' %}{{ r.donor }} accepted. Mark as fulfilled after the donation.
+      {%- elif r.state=='Fulfilled' %}Fulfilled.
+      {%- else %}Cancelled.{% endif %}</p>
+    </div>
+    <div class="actions">
+      <a class="btn {{ '' if r.state=='Matched' or (role=='donor' and can and r.state=='Open') else 'ghost' }}" href="/request/{{ r.id }}" aria-label="Open request {{ r.id }}">{{ 'Respond' if role=='donor' and can and r.state=='Open' else 'View' }}</a>
+      {% if role=='admin' and r.state in ['Open','Matched'] %}{{ act(r,'cancel','Remove',csrf,'btn danger','Remove this request as fake?') }}{% endif %}
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% endmacro %}

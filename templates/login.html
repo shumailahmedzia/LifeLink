@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="narrow"><p><a href="/">← Back</a></p><h2>Welcome back</h2>
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Email<input type="email" name="email" required></label>
+  <label>Password<input type="password" name="password" required></label>
+  <button class="btn">Log in</button>
+</form></main>
+{% endblock %}

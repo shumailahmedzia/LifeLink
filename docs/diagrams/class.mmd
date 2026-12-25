@@ -1,0 +1,82 @@
+classDiagram
+  class User {
+    <<abstract>>
+    +name
+    +city
+    +dashboard
+  }
+  User <|-- Donor
+  User <|-- Hospital
+  User <|-- Admin
+  class UserFactory {
+    <<abstract>>
+    +create() User
+    +for_role(role)
+  }
+  UserFactory <|-- DonorFactory
+  UserFactory <|-- HospitalFactory
+  UserFactory <|-- AdminFactory
+  UserFactory ..> User : creates
+
+  class RequestManager {
+    <<singleton>>
+    +create()
+    +accept()
+    +fulfil()
+    +cancel()
+  }
+  RequestManager --> BloodRequest : manages
+  RequestManager --> UserFactory
+  RequestManager --> MatchingStrategy
+  RequestManager --> Handler
+
+  class Subject {
+    +attach()
+    +detach()
+    +notify()
+  }
+  Subject <|-- BloodRequest
+  class NotificationObserver {
+    +update()
+  }
+  Subject o-- NotificationObserver
+
+  class RequestState {
+    <<abstract>>
+    +accept()
+    +fulfil()
+    +cancel()
+  }
+  BloodRequest --> RequestState
+  RequestState <|-- Open
+  RequestState <|-- Matched
+  RequestState <|-- Fulfilled
+  RequestState <|-- Cancelled
+
+  class MatchingStrategy {
+    <<abstract>>
+    +match()
+    +rank()
+  }
+  MatchingStrategy <|-- ByBloodGroup
+  MatchingStrategy <|-- ByCity
+  MatchingStrategy <|-- ByUrgency
+
+  class Handler {
+    +check()
+    +reason()
+  }
+  Handler --> Handler : next
+  Handler <|-- AvailabilityCheck
+  Handler <|-- LastDonationCheck
+  Handler <|-- DistanceCheck
+
+  class NotificationSender {
+    <<abstract>>
+    +send(user, message)
+  }
+  NotificationSender <|-- SmsAdapter
+  NotificationSender <|-- EmailAdapter
+  SmsAdapter --> SmsGateway : adapts
+  EmailAdapter --> MailService : adapts
+  NotificationObserver --> NotificationSender

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block body %}story{% endblock %}
+{% block content %}
+<canvas id="cells" aria-hidden="true"></canvas>
+<svg id="drop" viewBox="0 0 100 140" aria-hidden="true">
+  <defs><radialGradient id="g" cx="35%" cy="62%" r="70%">
+    <stop offset="0" stop-color="#ff8a95"/><stop offset=".45" stop-color="#e0103a"/><stop offset="1" stop-color="#6d0019"/>
+  </radialGradient></defs>
+  <path fill="url(#g)" d="M50 3C50 3 8 62 8 93a42 42 0 0 0 84 0C92 62 50 3 50 3Z"/>
+  <ellipse cx="32" cy="92" rx="7" ry="17" fill="#fff" opacity=".35" transform="rotate(18 32 92)"/>
+</svg>
+
+<section class="scene" id="heartbeat">
+  <svg class="pulse layer" data-speed="0.25" viewBox="0 0 1200 200" preserveAspectRatio="none">
+    <path d="M0 100H300L330 100 350 60 375 160 405 20 435 140 455 100H760L780 70 800 120 820 100H1200"/>
+  </svg>
+  <div class="copy">
+    <small>SCENE 1 · HEARTBEAT</small>
+    <h1>One drop.<br>One life.</h1>
+    <p>Follow a drop of blood from a donor to the person who needs it.</p>
+    <a class="btn" href="/as/donor">Donate</a>
+    <a class="btn ghost" href="/as/hospital">Request blood</a>
+    <p class="hint">Scroll ↓</p>
+  </div>
+</section>
+
+<section class="scene" id="bloodstream">
+  <div class="copy left">
+    <small>SCENE 2 · BLOODSTREAM</small>
+    <h2>Who can help whom?</h2>
+    <p>Pick a patient's blood group. Compatible donor groups light up.</p>
+    <div class="chips" id="pick">{% for g in groups %}<button data-g="{{ g }}">{{ g }}</button>{% endfor %}</div>
+    <p>Can donate:</p>
+    <div class="chips" id="result">{% for g in groups %}<span data-g="{{ g }}">{{ g }}</span>{% endfor %}</div>
+  </div>
+</section>
+
+<section class="scene" id="city">
+  <div class="sky layer" data-speed="0.15"></div>
+  <div class="skyline back layer" data-speed="0.3"></div>
+  <div class="skyline front layer" data-speed="0.08"></div>
+  <div class="copy left">
+    <small>SCENE 3 · THE CITY</small>
+    <h2>Heroes are close.</h2>
+    <p>Each dot is a city with available donors.</p>
+  </div>
+  <svg class="map" viewBox="0 0 440 380" role="img" aria-label="Donor cities">
+    {% for city, n in dots.items() %}
+      {% set lat, lon = coords[city] %}
+      {% set x = (lon - 66) * 40 + 20 %}{% set y = (35 - lat) * 33 + 10 %}
+      <g transform="translate({{ x }},{{ y }})">
+        <circle class="ring" r="{{ 6 + n * 2 }}" style="animation-delay:-{{ loop.index * 0.35 }}s"/>
+        <circle class="dot" r="5"/><title>{{ city }}: {{ n }} donor(s)</title>
+        {% if city not in ['Islamabad','Hyderabad'] %}<text x="{{ -10 if city=='Faisalabad' else 10 }}" y="4" text-anchor="{{ 'end' if city=='Faisalabad' else 'start' }}">{{ city }}</text>{% endif %}
+      </g>
+    {% endfor %}
+  </svg>
+</section>
+
+<section class="scene" id="race">
+  <div class="copy">
+    <small>SCENE 4 · THE RACE</small>
+    <h2>Every minute counts.</h2>
+    <p>Latest request: <b>{{ latest }}</b></p>
+    <ol class="steps">
+      {% for s in ['Open','Matched','Fulfilled'] %}
+      <li class="{{ 'on' if loop.index0 <= {'Open':0,'Matched':1,'Fulfilled':2}.get(latest,-1) }}">{{ s }}</li>
+      {% endfor %}
+    </ol>
+  </div>
+  <svg class="route" viewBox="0 0 1000 200" preserveAspectRatio="none">
+    <path class="track" d="M0 160C200 160 250 30 450 60S700 190 1000 40"/>
+    <path id="run" d="M0 160C200 160 250 30 450 60S700 190 1000 40" pathLength="1"/>
+  </svg>
+</section>
+
+<section class="scene" id="saved">
+  <div class="sun layer" data-speed="0.4"></div>
+  <div class="hill h1 layer" data-speed="0.18"></div>
+  <div class="hill h2 layer" data-speed="0.06"></div>
+  <div class="copy">
+    <small>SCENE 5 · LIFE SAVED</small>
+    <h2>A new morning.</h2>
+    <div class="stats">
+      <div><b data-count="{{ stats.donors }}">0</b>donors</div>
+      <div><b data-count="{{ stats.open }}">0</b>open requests</div>
+      <div><b data-count="{{ stats.saved }}">0</b>fulfilled</div>
+    </div>
+    <a class="btn" href="/">Become part of the story</a>
+    <p class="note">Student demo. Always confirm blood compatibility and donor eligibility with medical staff.</p>
+  </div>
+</section>
+
+<script>const COMPATIBLE = {{ compatible|tojson }};</script>
+<script src="{{ url_for('static', filename='js/parallax.js') }}"></script>
+{% endblock %}

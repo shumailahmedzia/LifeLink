@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+{% from "_parts.html" import icon, bag %}
+<div class="error-page">
+  <p style="--bag:96px">{{ bag(error.code, 18, 'critical') }}</p>
+  <h1>{{ {403:"This page isn't available for this account", 404:"Page not found", 400:"That didn't go through"}.get(error.code, error.name) }}</h1>
+  <p class="muted">{{ {403:"Switch to another account at the top of the page.", 404:"The link may be wrong, or the request belongs to another account."}.get(error.code, error.description) }}</p>
+  <a class="btn" href="{{ '/dashboard' if me else '/' }}">{{ 'Go to dashboard' if me else 'Go to home page' }}</a>
+</div>
+{% endblock %}

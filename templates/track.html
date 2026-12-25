@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}?v=8">{% endblock %}
+{% from "_parts.html" import act, icon, bag %}
+{% block content %}
+{% set step = {'Open':1 if r.alerted else 0,'Matched':2,'Fulfilled':3}.get(r.state, -1) %}
+{% set title = {'Open':'Looking for a donor','Matched':'Donor matched','Fulfilled':'Request fulfilled','Cancelled':'Request cancelled'}[r.state] %}
+<div class="track-top">
+  <a class="link" href="/activity">Back to requests</a>
+  <button class="btn ghost small" type="button" id="copy-link" hidden>Copy link</button>
+</div>
+
+<section class="label-card {{ r.state }}">
+  <div class="label-group">
+    <small>Blood needed</small>
+    <strong>{{ r.blood_group }}</strong>
+    <small>Request #{{ r.id }}</small>
+  </div>
+  <div class="label-body">
+    <div class="label-tags"><span class="tag {{ r.state }}">{{ r.state }}</span>{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% endif %}</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ r.units }} unit{{ '' if r.units==1 else 's' }} for {{ r.hospital }}, {{ r.city }}</p>
+    <div class="next">
+    {% if me.role=='donor' %}
+      {% if r.state=='Open' %}
+        <p>Your blood group is compatible. Accept only if you can travel to {{ r.city }}.</p>
+        <div class="actions">{{ act(r,'accept','Accept request',csrf,'btn') }}</div>
+      {% elif r.state=='Matched' %}
+        <p>Request accepted. Contact the hospital to arrange a time.</p>
+        {% if r.hospital_phone %}<div class="actions"><a class="btn" href="tel:{{ r.hospital_phone }}">{{ icon('phone') }}Call {{ r.hospital_phone }}</a></div>{% endif %}
+      {% elif r.state=='Fulfilled' %}
+        <p>Donation recorded. Thank you.</p>
+        <div class="actions"><a class="btn" href="/certificate">View certificate</a></div>
+      {% else %}<p>This request is closed. No action is needed.</p>{% endif %}
+    {% else %}
+      {% if r.state=='Open' and r.alerted %}<p>{{ r.alerted }} donor{{ '' if r.alerted==1 else 's' }} alerted. The first to accept is matched with this request.</p>
+      {% elif r.state=='Open' %}<p>No eligible donor was found, so nobody was alerted. {% if r.urgency=='Normal' %}A critical request searches a wider area.{% else %}Donors may be resting or unavailable.{% endif %}</p>
+      {% elif r.state=='Matched' %}<p><b>{{ r.donor }}</b> agreed to donate. Mark the request fulfilled once the donation is complete.</p>
+      {% elif r.state=='Fulfilled' %}<p><b>{{ r.donor or 'A donor' }}</b> completed this donation.</p>
+      {% else %}<p>This request was closed and no longer needs a donor.</p>{% endif %}
+      <div class="actions">
+        {% if r.state=='Matched' %}{{ act(r,'fulfil','Mark fulfilled',csrf,'btn') }}
+          {% if r.donor_phone %}<a class="btn ghost" href="tel:{{ r.donor_phone }}">{{ icon('phone') }}Call {{ r.donor_phone }}</a>{% endif %}{% endif %}
+        {% if me.role=='hospital' and me.verified and r.state=='Open' and not r.alerted %}<a class="btn" href="/new?group={{ r.blood_group|urlencode }}&amp;city={{ r.city|urlencode }}">Post a new request</a>{% endif %}
+        {% if r.state in ['Open','Matched'] %}{{ act(r,'cancel','Cancel request',csrf,'btn danger','Cancel this request?') }}{% endif %}
+      </div>
+    {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if r.state != 'Cancelled' %}
+<section class="card"><h2 class="sr">Progress</h2>
+  <ol class="timeline">
+  {% for label, note in [('Request posted', r.created|when),
+      ('Donors alerted', 'By SMS and email (simulated)' if me.role=='donor' else (r.alerted ~ ' alerted') if r.alerted else 'Nobody eligible'),
+      ('Donor matched', 'You accepted' if me.role=='donor' and step>=2 else (r.donor or 'Matched') if step>=2 else 'Waiting for a donor'),
+      ('Fulfilled', 'Donation complete' if step==3 else 'After the donation')] %}
+    <li class="{{ 'done' if loop.index0 <= step }}{{ ' now' if loop.index0==step and step<3 }}" {% if loop.index0==step %}aria-current="step"{% endif %}>
+      <i>{% if loop.index0 <= step %}{{ icon('check') }}{% else %}{{ loop.index }}{% endif %}</i>
+      <div><b>{{ label }}</b><small>{{ note }}</small></div></li>
+  {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<div class="cols">
+  {% if me.role!='donor' %}
+  <section class="card"><h2>Alerted donors</h2>
+    {% if candidates %}<p class="muted">Nearest to {{ r.city }} first. Phone numbers are shared only after a match.</p>
+    <ul class="people">
+      {% for d in candidates %}<li class="{{ 'accepted' if d.accepted }}">
+        <span class="blood">{{ d.group }}</span>
+        <div class="grow"><b>{{ d.name }}</b><small>{{ d.city }}, {{ 'same city' if d.km==0 else d.km ~ ' km away' }}</small></div>
+        <small>{{ d.donations }} donation{{ '' if d.donations==1 else 's' }}</small>
+        {% if d.accepted %}<span class="tag Fulfilled">Accepted</span>{% endif %}
+      </li>{% endfor %}
+    </ul>
+    {% else %}<p class="empty">Nobody was alerted for this request.</p>{% endif %}
+  </section>
+  {% else %}
+  <section class="card"><h2>Before you donate</h2>
+    <ul class="checks">
+      {% for tip in ['Bring a photo ID and arrive rested', 'Eat a normal meal and drink water first', 'Tell staff about any illness, medicine or recent travel'] %}<li>{{ icon('check') }}<span>{{ tip }}</span></li>{% endfor %}
+    </ul>
+    <p class="muted">Hospital staff make the final decision on whether you can donate. <a class="link" href="/guide">Check compatibility</a></p>
+  </section>
+  {% endif %}
+  <section class="card"><h2>Details</h2>
+    <dl><dt>Blood group</dt><dd>{{ r.blood_group }}</dd><dt>Units</dt><dd>{{ r.units }}</dd><dt>Urgency</dt><dd>{{ r.urgency }}</dd>
+    <dt>Hospital</dt><dd>{{ r.hospital }}</dd><dt>City</dt><dd>{{ r.city }}</dd><dt>Posted</dt><dd>{{ r.created|when }}</dd></dl>
+  </section>
+</div>
+
+<details class="route-more"><summary>Show route illustration</summary><p class="muted">A drawing, not a live map.</p>
+<svg class="routemap" viewBox="0 0 390 260" role="img" aria-label="Illustration of the route from donor to hospital">
+  <g class="roads" stroke-width="10" fill="none"><path d="M0 60L390 30M0 150L390 190M70 0L110 260M270 0L235 260M0 230L390 90"/></g>
+  <path class="route" d="M70 200C130 195 110 125 190 125S270 85 310 75" fill="none" stroke="#e8204a" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+  <circle cx="70" cy="200" r="26" fill="#e8a52f" opacity=".3"/><circle cx="70" cy="200" r="11" fill="#e8a52f"/>
+  <path d="M310 20c-20 0-34 15-34 33 0 24 34 48 34 48s34-24 34-48c0-18-14-33-34-33Z" fill="#c8102e"/><path d="M310 40v28M296 54h28" stroke="#fff" stroke-width="6"/>
+</svg>
+</details>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/track.js') }}?v=8"></script>{% endblock %}

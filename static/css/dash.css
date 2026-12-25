@@ -1,0 +1,44 @@
+/* Donor, hospital and admin home pages */
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}.status .grow{flex-basis:280px}.status h2{margin:0 0 2px;font-size:1.25rem}
+.start{display:grid;justify-items:center;gap:10px;text-align:center;padding:56px 20px}
+.start>.icon{width:44px;height:44px;color:var(--accent)}.start h2{font-size:1.3rem;margin:0}.start .btn{margin-top:12px}
+.requests{list-style:none;padding:0}
+.requests li{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.requests li:first-child{border-top:0}.requests li>.icon{width:30px;height:30px;color:var(--accent)}
+.requests b{margin-right:8px}
+.more>summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0;width:max-content}.more[open]>summary{margin-bottom:12px}
+.blank form{margin-top:14px}
+.blank{display:flex;align-items:center;gap:16px;min-height:110px;padding:18px 20px;border:1px dashed var(--field);border-radius:12px;color:var(--muted)}
+.blank>.icon{width:32px;height:32px;color:var(--accent)}.blank b{color:var(--ink)}
+
+/* blood supply */
+.supply ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:20px 10px;margin-top:18px}
+.supply li{display:grid;justify-items:center;align-content:start;gap:12px;text-align:center;padding:12px 4px;border-radius:14px}
+.supply li>div{display:grid;justify-items:center;gap:2px;font-size:.88rem;color:var(--muted)}
+.supply li b{color:var(--ink);font-size:.98rem}
+.supply li>.bag b{font-size:calc(var(--w)*.27);color:#24121a}
+.supply .mine{background:var(--tint)}
+.supply .fill{animation:fillup .9s ease-out}
+.level{margin-top:4px;padding:1px 9px;border-radius:7px;font-weight:600;font-size:.82rem;white-space:nowrap}
+.level.good{background:var(--good-bg);color:var(--good)}.level.low{background:var(--low-bg);color:var(--low)}.level.critical{background:var(--critical-bg);color:var(--critical)}
+
+/* requests per day */
+.chart{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;margin-top:22px;border-radius:8px}
+.axis{display:flex;flex-direction:column;justify-content:space-between;margin:-9px 0;text-align:right}
+.axis,.days{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.plot{height:190px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1px solid var(--field);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.slot{display:flex;align-items:flex-end;justify-content:center;padding:0 2px;border-radius:6px 6px 0 0}
+.slot.on{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.slot i{position:relative;width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--accent);transform-origin:bottom;animation:grow .6s ease-out}
+.slot em{position:absolute;left:0;right:0;top:-22px;text-align:center;font:600 .88rem "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+.days{grid-column:2;display:flex;justify-content:space-between}
+.tip{position:absolute;top:-14px;z-index:2;padding:6px 11px;border-radius:9px;background:var(--surface);border:1px solid var(--field);box-shadow:var(--lift);font-size:.88rem;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
+.tip span{color:var(--muted)}
+.trend details{margin-top:14px}.trend summary{cursor:pointer;color:var(--accent);font-size:.92rem;width:max-content}
+.trend details .table-box{max-height:220px;overflow-y:auto;margin-top:8px}
+
+@keyframes fillup{from{height:0}}
+@keyframes grow{from{transform:scaleY(0)}}
+@media(max-width:1180px){.supply ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.supply ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .requests li{flex-wrap:wrap;gap:10px 12px}.requests .grow{flex-basis:calc(100% - 90px)}.requests .actions{width:100%}}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=8">{% endblock %}
+{% from "_parts.html" import icon %}
+{% block content %}
+<div class="head"><h1>Profile</h1>
+{% if me.role=='donor' and me.donations %}<a class="btn" href="/certificate">{{ icon('print') }}View certificate</a>{% endif %}</div>
+<div class="cols side-first">
+<section class="card identity">
+  {% if me.role=='donor' %}<div class="emblem">{{ me.blood_group }}</div>
+  {% else %}<div class="emblem">{{ icon('hospital' if me.role=='hospital' else 'user') }}</div>{% endif %}
+  <h2>{{ me.name }}</h2>
+  <p class="muted">{{ me.role|capitalize }} in {{ me.city }}</p>
+  {% if me.role=='hospital' %}<p><span class="tag {{ 'Fulfilled' if me.verified else 'Open' }}">{{ 'Verified' if me.verified else 'Waiting for verification' }}</span></p>{% endif %}
+  <ul class="contact"><li>{{ icon('pin') }}{{ me.city }}</li><li>{{ icon('phone') }}{{ me.phone or 'No phone number' }}</li><li>{{ icon('user') }}<span>{{ me.email }}</span></li></ul>
+  {% if me.role=='donor' %}
+  <form method="post" action="/availability" class="availability">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><b>{{ 'Available to donate' if me.available else 'Not available' }}</b><small>{{ "You'll get alerts when you're eligible." if me.available else "You won't get new alerts." }}</small></div>
+    <button class="switch {{ 'on' if me.available }}" role="switch" aria-checked="{{ 'true' if me.available else 'false' }}" aria-label="Available to donate"><i></i></button>
+  </form>{% endif %}
+</section>
+<div>
+{% if me.role=='donor' %}
+  <section class="card"><h2>Badges</h2>
+    <ol class="badges">
+    {% for name, need, colour in [('Bronze',1,'#b9764a'),('Silver',5,'#8f9aad'),('Gold',10,'#d9a514')] %}
+      {% set got = me.donations >= need %}
+      <li class="{{ 'earned' if got }}" style="--c:{{ colour }}">
+        <span class="medal">{{ icon('drop') }}</span><b>{{ name }}</b>
+        <small>{{ 'Earned' if got else (need - me.donations) ~ ' more to go' }}</small>
+        <span class="meter" role="img" aria-label="{{ [me.donations, need]|min }} of {{ need }} donations"><i style="width:{{ [100 * me.donations // need, 100]|min }}%"></i></span>
+        <small>{{ [me.donations, need]|min }} of {{ need }}</small>
+      </li>
+    {% endfor %}
+    </ol>
+  </section>
+  <section class="card"><h2>Donation history</h2>
+    <p class="muted">{{ me.donations }} donation{{ '' if me.donations==1 else 's' }} in total.{% if me.last_donation %} Last donated on {{ me.last_donation.strftime('%d %b %Y') }}.{% endif %}</p>
+    {% if history %}<ol class="history">
+    {% for r in history %}<li><a href="/request/{{ r.id }}"><b>{{ r.hospital }}, {{ r.city }}</b><small>{{ r.blood_group }} request, posted {{ r.created|when }}</small></a></li>{% endfor %}
+    </ol>
+    {% else %}<p class="empty">Donations you complete through LifeLink will be listed here.</p>{% endif %}
+  </section>
+{% elif me.role=='hospital' %}
+  <section class="card"><h2>{{ 'Your hospital can post requests' if me.verified else 'Verification in progress' }}</h2>
+    <ol class="steps">
+      <li class="done"><b>Account created</b><small>Your details are saved.</small></li>
+      <li class="{{ 'done' if me.verified }}"><b>Verified by an admin</b><small>{{ 'Donors can trust that your requests are real.' if me.verified else 'An admin still needs to check your hospital.' }}</small></li>
+      <li class="{{ 'done' if me.verified }}"><b>Ready to alert donors</b><small>{{ 'Post a request whenever blood is needed.' if me.verified else 'Unlocks after verification.' }}</small></li>
+    </ol>
+    <div class="actions">{% if me.verified %}<a class="btn" href="/new">New request</a>{% endif %}<a class="btn ghost" href="/find">Find donors</a></div>
+  </section>
+  <section class="card"><h2>What donors see</h2><p>Donors see your hospital name and city on every request. Your phone number is shared only with a donor who accepts.</p></section>
+{% else %}
+  <section class="card"><h2>What you look after</h2>
+    <ul class="duties">
+      <li>{{ icon('hospital') }}<div><b>Verify hospitals</b><small>Only verified hospitals can alert donors.</small></div><a class="btn small ghost" href="/dashboard">Open dashboard</a></li>
+      <li>{{ icon('alert') }}<div><b>Remove fake requests</b><small>Close any request that looks wrong.</small></div><a class="btn small ghost" href="/activity">Review requests</a></li>
+      <li>{{ icon('download') }}<div><b>Export records</b><small>Download every request as a CSV file.</small></div><a class="btn small ghost" href="/export.csv">Export CSV</a></li>
+    </ul>
+  </section>
+{% endif %}
+</div></div>
+{% endblock %}

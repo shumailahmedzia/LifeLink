@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=8">{% endblock %}
+{% from "_parts.html" import icon %}
+{% from "_dash.html" import request_list %}
+{% block content %}
+<div class="head"><div><h1>{{ me.name }}</h1><p class="muted">{{ me.city }}</p></div>
+  {% if me.verified and requests %}<a class="btn" href="/new">{{ icon('plus') }}New request</a>{% endif %}</div>
+{% if not me.verified %}
+<section class="card start">{{ icon('clock') }}<h2>Verification pending</h2>
+  <p>Requests can be created once an administrator has verified this hospital.</p>
+  </section>
+{% elif not requests %}
+<section class="card start">{{ icon('drop') }}<h2>No requests yet</h2>
+  <p>Create a request to notify compatible donors.</p>
+  <a class="btn" href="/new">{{ icon('plus') }}Create request</a></section>
+{% else %}
+{% set active = requests|selectattr('state','equalto','Matched')|list + requests|selectattr('state','equalto','Open')|list %}
+{% set past = requests|rejectattr('state','in',['Open','Matched'])|list %}
+<section class="card"><h2>Active requests</h2>
+{% if active %}{{ request_list(active, 'hospital') }}{% else %}<p class="empty">No active requests.</p>{% endif %}</section>
+{% if past %}<section class="card"><h2>Closed requests</h2>{{ request_list(past[:3], 'hospital') }}
+  {% if past|length > 3 %}<p><a class="link" href="/activity">See all requests</a></p>{% endif %}</section>{% endif %}
+{% endif %}
+{% endblock %}
