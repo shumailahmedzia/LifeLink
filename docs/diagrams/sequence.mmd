@@ -1,24 +1,32 @@
 sequenceDiagram
   actor H as Hospital
+  actor D as Donor
+  participant I as CommandHistory
   participant M as RequestManager
   participant C as Eligibility chain
   participant S as Strategy
   participant R as BloodRequest
   participant A as SMS / Email adapters
-  actor D as Donor
-  H->>M: create(request)
+  H->>I: run(CreateRequest)
+  I->>M: execute: create()
   M->>C: check(each donor)
   C-->>M: eligible donors
   M->>S: match(eligible)
   S-->>M: ranked compatible donors
-  M->>R: attach(observers)
-  R->>A: notify()
+  M->>A: send(alert)
   A-->>D: alert
-  D->>M: accept(request)
+  D->>I: run(AcceptRequest)
+  I->>M: execute: accept()
   M->>R: accept(donor)
   R->>R: Open to Matched
-  R->>A: notify()
-  A-->>H: donor matched
-  H->>M: fulfil(request)
+  M->>A: send(status)
+  A-->>H: donor found
+  opt pressed by mistake, within 10 minutes
+    D->>I: undo()
+    I->>M: undo: restore()
+    M->>R: Matched back to Open
+  end
+  H->>I: run(FulfilRequest)
+  I->>M: execute: fulfil()
   M->>R: fulfil()
   R->>R: Matched to Fulfilled

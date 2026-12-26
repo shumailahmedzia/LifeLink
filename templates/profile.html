@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=8">{% endblock %}
+{# The profile page. The left card is shared, and the right side depends on the role. #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=9">{% endblock %}
 {% from "_parts.html" import icon %}
 {% block content %}
 <div class="head"><h1>Profile</h1>
@@ -13,6 +14,7 @@
   {% if me.role=='hospital' %}<p><span class="tag {{ 'Fulfilled' if me.verified else 'Open' }}">{{ 'Verified' if me.verified else 'Waiting for verification' }}</span></p>{% endif %}
   <ul class="contact"><li>{{ icon('pin') }}{{ me.city }}</li><li>{{ icon('phone') }}{{ me.phone or 'No phone number' }}</li><li>{{ icon('user') }}<span>{{ me.email }}</span></li></ul>
   {% if me.role=='donor' %}
+  {# The switch that turns alerts on or off #}
   <form method="post" action="/availability" class="availability">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div><b>{{ 'Available to donate' if me.available else 'Not available' }}</b><small>{{ "You'll get alerts when you're eligible." if me.available else "You won't get new alerts." }}</small></div>
@@ -50,11 +52,11 @@
     </ol>
     <div class="actions">{% if me.verified %}<a class="btn" href="/new">New request</a>{% endif %}<a class="btn ghost" href="/find">Find donors</a></div>
   </section>
-  <section class="card"><h2>What donors see</h2><p>Donors see your hospital name and city on every request. Your phone number is shared only with a donor who accepts.</p></section>
+  <section class="card"><h2>What donors see</h2><p>Donors see your hospital name and city on every request. They can also send you a request for a patient you are treating, and nobody is alerted until you confirm it. Your phone number is shared only with a donor who accepts.</p></section>
 {% else %}
   <section class="card"><h2>What you look after</h2>
     <ul class="duties">
-      <li>{{ icon('hospital') }}<div><b>Verify hospitals</b><small>Only verified hospitals can alert donors.</small></div><a class="btn small ghost" href="/dashboard">Open dashboard</a></li>
+      <li>{{ icon('hospital') }}<div><b>Verify hospitals</b><small>Only verified hospitals can alert donors.</small></div><a class="btn small ghost" href="/hospitals">Open hospitals</a></li>
       <li>{{ icon('alert') }}<div><b>Remove fake requests</b><small>Close any request that looks wrong.</small></div><a class="btn small ghost" href="/activity">Review requests</a></li>
       <li>{{ icon('download') }}<div><b>Export records</b><small>Download every request as a CSV file.</small></div><a class="btn small ghost" href="/export.csv">Export CSV</a></li>
     </ul>

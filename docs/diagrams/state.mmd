@@ -1,5 +1,9 @@
 stateDiagram-v2
   [*] --> Open : hospital posts request
+  [*] --> Pending : donor asks for blood
+  Pending --> Open : hospital confirms need
+  Pending --> Declined : decline or withdraw
+  Declined --> [*]
   Open --> Matched : donor accepts
   Matched --> Fulfilled : hospital confirms
   Open --> Cancelled : cancel

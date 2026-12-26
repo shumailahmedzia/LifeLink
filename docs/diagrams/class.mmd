@@ -19,35 +19,48 @@ classDiagram
   UserFactory ..> User : creates
 
   class RequestManager {
-    <<singleton>>
     +create()
+    +ask()
+    +confirm()
     +accept()
     +fulfil()
     +cancel()
+    +restore()
   }
   RequestManager --> BloodRequest : manages
   RequestManager --> UserFactory
   RequestManager --> MatchingStrategy
   RequestManager --> Handler
 
-  class Subject {
-    +attach()
-    +detach()
-    +notify()
+  class CommandHistory {
+    +run(command)
+    +undo(user, request)
   }
-  Subject <|-- BloodRequest
-  class NotificationObserver {
-    +update()
+  class Command {
+    <<abstract>>
+    +execute()
+    +undo()
   }
-  Subject o-- NotificationObserver
+  CommandHistory o-- Command : runs and logs
+  Command --> RequestManager : calls
+  Command <|-- CreateRequest
+  Command <|-- AskForBlood
+  Command <|-- ConfirmRequest
+  Command <|-- UndoableCommand
+  UndoableCommand <|-- AcceptRequest
+  UndoableCommand <|-- FulfilRequest
+  UndoableCommand <|-- CancelRequest
 
   class RequestState {
     <<abstract>>
+    +confirm()
     +accept()
     +fulfil()
     +cancel()
   }
   BloodRequest --> RequestState
+  RequestState <|-- Pending
+  RequestState <|-- Declined
   RequestState <|-- Open
   RequestState <|-- Matched
   RequestState <|-- Fulfilled
@@ -67,6 +80,7 @@ classDiagram
     +reason()
   }
   Handler --> Handler : next
+  Handler <|-- RequesterCheck
   Handler <|-- AvailabilityCheck
   Handler <|-- LastDonationCheck
   Handler <|-- DistanceCheck
@@ -79,4 +93,4 @@ classDiagram
   NotificationSender <|-- EmailAdapter
   SmsAdapter --> SmsGateway : adapts
   EmailAdapter --> MailService : adapts
-  NotificationObserver --> NotificationSender
+  RequestManager --> NotificationSender : alerts

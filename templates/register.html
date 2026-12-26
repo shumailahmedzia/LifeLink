@@ -1,17 +1,33 @@
 {% extends "base.html" %}
+{# The sign-up page. After an error, the fields keep what was typed (except the password). #}
 {% block content %}
-<main class="narrow"><p><a href="/">← Back</a></p><h2>Join LifeLink</h2>
-<form method="post" class="card">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>I am a<select name="role">
-    <option value="donor">Donor</option>
-    <option value="hospital" {{ 'selected' if role=='hospital' }}>Hospital</option></select></label>
-  <label>Name<input name="name" required></label>
-  <label>Email<input type="email" name="email" required></label>
-  <label>Password<input type="password" name="password" minlength="6" required></label>
-  <label>City<select name="city">{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></label>
-  <label>Phone<input name="phone"></label>
-  <label>Blood group (donors)<select name="blood_group">{% for g in groups %}<option>{{ g }}</option>{% endfor %}</select></label>
-  <button class="btn">Create account</button>
-</form></main>
+{% set typed = request.form %}
+{% set role = typed.role or role %}
+<div class="auth">
+  <h1>Create an account</h1><p class="muted">For donors and hospitals. An administrator checks each hospital before it can post requests.</p>
+  <form method="post" class="card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>I am a<select name="role" id="role">
+      <option value="donor">Donor</option>
+      <option value="hospital" {{ 'selected' if role=='hospital' }}>Hospital</option></select></label>
+    <label>Name<input name="name" value="{{ typed.name }}" autocomplete="name" required></label>
+    <label>Email<input type="email" name="email" value="{{ typed.email }}" autocomplete="username" required></label>
+    <label>Password (at least 6 characters)<input type="password" name="password" minlength="6" autocomplete="new-password" required></label>
+    <label>City<select name="city">{% for c in cities %}<option {{ 'selected' if c==typed.city }}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Phone<input type="tel" name="phone" value="{{ typed.phone }}" autocomplete="tel"></label>
+    <label id="group">Blood group<select name="blood_group" id="blood"><option value="">Choose…</option>{% for g in groups %}<option {{ 'selected' if g==typed.blood_group }}>{{ g }}</option>{% endfor %}</select></label>
+    <button class="btn">Create account</button>
+  </form>
+  <p>Already have an account? <a class="link" href="/login">Log in</a></p>
+</div>
 {% endblock %}
+{% block scripts %}<script>
+// Donors must choose a blood group. Hospitals have none, so hide it for them.
+function showGroup() {
+  const isDonor = $("role").value === "donor";
+  $("group").hidden = !isDonor;
+  $("blood").required = isDonor;
+}
+$("role").addEventListener("change", showGroup);
+showGroup();
+</script>{% endblock %}

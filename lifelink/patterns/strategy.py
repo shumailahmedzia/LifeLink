@@ -1,5 +1,8 @@
-"""STRATEGY: interchangeable ways to find and rank donors.
-Every strategy starts from blood-compatible donors only."""
+"""STRATEGY pattern: interchangeable ways to choose and order donors.
+
+The hospital picks one on the request form. Every strategy starts from donors
+with compatible blood, and then ranks them in its own way.
+"""
 from abc import ABC, abstractmethod
 
 from ..constants import COMPATIBLE
@@ -7,40 +10,57 @@ from .chain import distance_km
 
 
 class MatchingStrategy(ABC):
-    label = ""
+    label = ""  # the name shown on the request form
 
     def match(self, donors, request):
-        safe = [d for d in donors if d.blood_group in COMPATIBLE[request.blood_group]]
+        """Removes incompatible donors, then ranks the rest."""
+        allowed_groups = COMPATIBLE[request.blood_group]
+        safe = [donor for donor in donors if donor.blood_group in allowed_groups]
         return self.rank(safe, request)
 
     @abstractmethod
     def rank(self, donors, request):
-        ...
+        """Each strategy writes its own version of this."""
 
+
+# In the sort keys below, False comes before True. So "is a different group"
+# puts donors with exactly the patient's group first.
 
 class ByBloodGroup(MatchingStrategy):
+    """The patient's exact group first, then the nearest."""
     label = "Exact blood group first"
 
     def rank(self, donors, request):
-        return sorted(donors, key=lambda d: (d.blood_group != request.blood_group,
-                                             distance_km(d.city, request.city)))
+        def order(donor):
+            different_group = donor.blood_group != request.blood_group
+            return different_group, distance_km(donor.city, request.city)
+        return sorted(donors, key=order)
 
 
 class ByCity(MatchingStrategy):
+    """Only donors in the same city, with the exact group first."""
     label = "Same city only"
 
     def rank(self, donors, request):
-        local = [d for d in donors if d.city == request.city]
-        return sorted(local, key=lambda d: d.blood_group != request.blood_group)
+        def order(donor):
+            return donor.blood_group != request.blood_group
+        local = [donor for donor in donors if donor.city == request.city]
+        return sorted(local, key=order)
 
 
 class ByUrgency(MatchingStrategy):
+    """The nearest first. Critical alerts everyone, Normal only the closest five."""
     label = "Urgency based"
 
     def rank(self, donors, request):
-        ranked = sorted(donors, key=lambda d: (distance_km(d.city, request.city),
-                                               d.blood_group != request.blood_group))
-        return ranked if request.urgency == "Critical" else ranked[:5]
+        def order(donor):
+            different_group = donor.blood_group != request.blood_group
+            return distance_km(donor.city, request.city), different_group
+        ranked = sorted(donors, key=order)
+        if request.urgency == "Critical":
+            return ranked
+        return ranked[:5]
 
 
+# The value sent by the form -> the strategy to use
 STRATEGIES = {"group": ByBloodGroup, "city": ByCity, "urgency": ByUrgency}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{# Charts for a chosen period, for hospitals and admins #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=9">{% endblock %}
+{% from "_parts.html" import icon %}
+{% from "_dash.html" import tile, bars, status_panel, trend_panel, plural, most %}
+{% block content %}
+{% set r = report %}
+<div class="head"><div><h1>Reports</h1><p class="muted">{{ 'Requests posted by ' ~ me.name if me.role=='hospital' else 'Requests from every hospital' }}</p></div>
+  <div class="actions no-print"><nav class="range" aria-label="Period">{% for d in [7,30,90] %}<a href="/reports?days={{ d }}" {% if d==r.days %}aria-current="page"{% endif %}>{{ d }} days</a>{% endfor %}</nav>
+  <button type="button" class="btn ghost" id="print">{{ icon('print') }}Print</button><a class="btn ghost" href="/export.csv">{{ icon('download') }}Download all as CSV</a></div></div>
+<div class="kpis">
+  {{ tile('list','Requests posted',r.total,plural(r.units, 'unit') ~ ' of blood in total') }}
+  {{ tile('check','Success rate',r.success ~ '%' if r.success is not none else '–',r.done ~ ' of ' ~ plural(r.closed, 'closed request') ~ ' got blood' if r.closed else 'No request has closed yet','','good') }}
+  {{ tile('alert','Critical requests',r.critical,'of ' ~ r.total ~ ' posted','','crit') }}
+  {{ tile('bell','Donors alerted',r.alerted,'Average for each request','','info') }}
+</div>
+{% if r.total %}
+<div class="halves">{{ trend_panel(trend, "No requests in this period.") }}{{ status_panel(r) }}</div>
+<div class="halves">
+  <section class="card"><h2>{{ most(r.groups, 'was requested most', 'were requested most', 'Blood groups requested') }}</h2><p class="muted">Requests by the patient's blood group</p>{{ bars(r.groups, 'request') }}</section>
+  <section class="card"><h2>{{ most(r.cities, 'had the most requests', 'had the most requests', 'Where blood was needed') }}</h2><p class="muted">Requests by city</p>{{ bars(r.cities, 'request') }}</section>
+</div>
+{% else %}<section class="card"><div class="blank">{{ icon('chart') }}<p><b>No requests in the last {{ r.days }} days</b><br>Choose a longer period above.</p></div></section>{% endif %}
+<div class="halves">
+  <section class="card"><h2>Where donors are</h2><p class="muted">Donors who could give today, by city</p>{{ bars(donor_cities, 'donor') }}</section>
+  {% if me.role=='admin' and r.hospitals %}<section class="card"><h2>Which hospitals ask for blood</h2><p class="muted">Requests posted by each hospital</p>{{ bars(r.hospitals, 'request') }}</section>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}?v=9"></script>{% endblock %}

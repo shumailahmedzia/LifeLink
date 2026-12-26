@@ -1,24 +1,36 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=8">{% endblock %}
+{# The hospital's home page #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=9">{% endblock %}
 {% from "_parts.html" import icon %}
-{% from "_dash.html" import request_list %}
+{% from "_dash.html" import request_list, tile, how, status_panel, supply_panel, trend_panel %}
 {% block content %}
 <div class="head"><div><h1>{{ me.name }}</h1><p class="muted">{{ me.city }}</p></div>
-  {% if me.verified and requests %}<a class="btn" href="/new">{{ icon('plus') }}New request</a>{% endif %}</div>
+  {% if me.verified %}<a class="btn" href="/new">{{ icon('plus') }}New request</a>{% endif %}</div>
+{# Hospitals cannot post until an admin has checked them #}
 {% if not me.verified %}
-<section class="card start">{{ icon('clock') }}<h2>Verification pending</h2>
-  <p>Requests can be created once an administrator has verified this hospital.</p>
-  </section>
-{% elif not requests %}
-<section class="card start">{{ icon('drop') }}<h2>No requests yet</h2>
-  <p>Create a request to notify compatible donors.</p>
-  <a class="btn" href="/new">{{ icon('plus') }}Create request</a></section>
+<section class="card start">{{ icon('clock') }}<h2>Waiting for verification</h2>
+  <p>An administrator checks every hospital first. You can post requests as soon as yours is verified.</p>
+  <a class="btn ghost" href="/find">Look for donors meanwhile</a></section>
 {% else %}
-{% set active = requests|selectattr('state','equalto','Matched')|list + requests|selectattr('state','equalto','Open')|list %}
-{% set past = requests|rejectattr('state','in',['Open','Matched'])|list %}
+{% set matched = requests|selectattr('state','equalto','Matched')|list %}
+{% set pending = requests|selectattr('state','equalto','Pending')|list %}
+{% set open = requests|selectattr('state','equalto','Open')|list %}
+{{ how('hospital', [('Post a request','Choose the blood group, units and city.'),('A donor accepts','Matching donors are alerted at once.'),('Mark it completed','Do this after the donation.')]) }}
+{# Requests sent by donors, which this hospital must confirm or decline #}
+{% if pending %}<section class="card"><h2>Waiting for you to confirm</h2>{{ request_list(pending, 'hospital') }}</section>{% endif %}
+{# The key numbers #}
+<div class="kpis">
+  {{ tile('clock','Looking for a donor',open|length,'No donor has accepted yet','','warn') }}
+  {{ tile('phone','Donor found',matched|length,'Call them to arrange a time' if matched else 'Nobody to call right now','','info') }}
+  {{ tile('check','Completed',requests|selectattr('state','equalto','Fulfilled')|list|length,'Since you joined','/reports','good') }}
+  {{ tile('users','Donors ready today',totals.ready,'Across all cities','/find') }}
+</div>
 <section class="card"><h2>Active requests</h2>
-{% if active %}{{ request_list(active, 'hospital') }}{% else %}<p class="empty">No active requests.</p>{% endif %}</section>
-{% if past %}<section class="card"><h2>Closed requests</h2>{{ request_list(past[:3], 'hospital') }}
-  {% if past|length > 3 %}<p><a class="link" href="/activity">See all requests</a></p>{% endif %}</section>{% endif %}
+{% if matched or open %}{{ request_list((matched + open)[:6], 'hospital') }}
+  {% if (matched + open)|length > 6 %}<p><a class="link" href="/activity">See all requests</a></p>{% endif %}
+{% else %}<div class="blank">{{ icon('drop') }}<p><b>No active requests</b><br>When a patient needs blood, choose New request.</p></div>{% endif %}</section>
+<div class="halves">{{ trend_panel(trend, "No requests in the last two weeks.") }}{{ status_panel(report) }}</div>
+{{ supply_panel(supply) }}
 {% endif %}
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}?v=9"></script>{% endblock %}

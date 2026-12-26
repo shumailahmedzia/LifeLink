@@ -1,31 +1,189 @@
-.find{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+/* Find donors page */
+
+.find {
+  display: grid;
+  grid-template-columns: 360px minmax(0,1fr);
+  gap: 20px;
+  align-items: start;
+}
 
 /* wheel */
-.wheel{position:relative;width:290px;height:290px;margin:6px auto 14px}
-.wheel::before{content:"";position:absolute;inset:30px;border:1px dashed var(--field);border-radius:50%}
-.wheel button{position:absolute;left:119px;top:119px;width:52px;height:52px;border-radius:50%;border:2px solid var(--field);background:var(--surface);color:var(--ink);font:700 1rem var(--display);cursor:pointer;transition:background .25s,color .25s;transform:rotate(calc(var(--i)*45deg - 90deg)) translate(115px) rotate(calc(90deg - var(--i)*45deg))}
-.wheel button:hover{border-color:var(--accent)}
-.wheel button.on{background:var(--red);border-color:var(--red);color:#fff}
-.wheel button.picked{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--ink)}
-.hub{position:absolute;inset:75px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8385a,#96092a 75%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.9rem}
-.hub b{font:700 2.7rem/1.1 var(--display)}
-.wheel-key{display:flex;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;font-size:.95rem}
-.wheel-key i{flex-shrink:0;width:12px;height:12px;border-radius:50%;background:var(--red)}
+.wheel {
+  position: relative;
+  width: 290px;
+  height: 290px;
+  margin: 6px auto 14px;
+}
+
+.wheel::before {
+  content: "";
+  position: absolute;
+  inset: 30px;
+  border: 1px dashed var(--field);
+  border-radius: 50%;
+}
+
+.wheel button {
+  position: absolute;
+  left: 119px;
+  top: 119px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--field);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 1rem var(--display);
+  cursor: pointer;
+  transition: background .25s,color .25s;
+  transform: rotate(calc(var(--i)*45deg - 90deg)) translate(115px) rotate(calc(90deg - var(--i)*45deg));
+}
+
+.wheel button:hover { border-color: var(--accent); }
+
+.wheel button.on {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.wheel button.picked { box-shadow: 0 0 0 3px var(--surface),0 0 0 6px var(--ink); }
+
+.hub {
+  position: absolute;
+  inset: 75px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,#e8385a,#96092a 75%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: .9rem;
+}
+
+.hub b { font: 700 2.7rem/1.1 var(--display); }
+
+.wheel-key {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: .95rem;
+}
+
+.wheel-key i {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--red);
+}
 
 /* filters and list */
-.results{scroll-margin-top:80px;min-height:420px}
-.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
-.filters label{flex:1 1 150px;font-size:.9rem;color:var(--muted)}.filters .btn{height:44px}
-.donors{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.donor{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;transition:border-color .15s}
-.donor:hover{border-color:var(--field)}
-.donor .blood{min-width:52px;height:44px;font-size:1.1rem;padding:0 6px}
-.donor .grow{min-width:0;overflow-wrap:anywhere}.donor strong,.donor small{display:block}
-.exact{font-size:.82rem;font-weight:600;color:var(--good)}
-.none{text-align:center;padding:48px 16px}.none .icon{width:40px;height:40px;color:var(--field);margin-bottom:12px}
-.none .muted{margin:6px auto 18px;max-width:44ch}
-
-@media(max-width:1180px){
-  .find{grid-template-columns:minmax(0,1fr);gap:0}
+.results {
+  scroll-margin-top: 80px;
+  min-height: 420px;
 }
-@media(max-width:360px){.wheel{margin-left:-14px}}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters label {
+  flex: 1 1 150px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+
+.filters .btn { height: 44px; }
+
+.donors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(280px,1fr));
+  gap: 12px;
+}
+
+.donor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  transition: border-color .15s;
+}
+
+.donor:hover { border-color: var(--field); }
+
+.donor .blood {
+  min-width: 52px;
+  height: 44px;
+  font-size: 1.1rem;
+  padding: 0 6px;
+}
+
+.donor .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.donor strong,
+.donor small {
+  display: block;
+}
+
+.exact {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--good);
+}
+
+/* a donor who cannot give today */
+
+.donor.resting {
+  border-style: dashed;
+  background: var(--bg);
+}
+
+.why {
+  display: block;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--low);
+}
+
+.none {
+  text-align: center;
+  padding: 48px 16px;
+}
+
+.none .icon {
+  width: 40px;
+  height: 40px;
+  color: var(--field);
+  margin-bottom: 12px;
+}
+
+.none .muted {
+  margin: 6px auto 18px;
+  max-width: 44ch;
+}
+
+@media(max-width:1180px) {
+  .find {
+    grid-template-columns: minmax(0,1fr);
+    gap: 0;
+  }
+}
+
+@media(max-width:360px) {
+  .wheel { margin-left: -14px; }
+}

@@ -1,14 +1,19 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}?v=8">{% endblock %}
+{# The page of one request. What you see depends on who you are:
+   asker = the donor who asked for this blood, otherwise a donor, a hospital or an admin. #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}?v=11">{% endblock %}
 {% from "_parts.html" import act, icon, bag %}
 {% block content %}
-{% set step = {'Open':1 if r.alerted else 0,'Matched':2,'Fulfilled':3}.get(r.state, -1) %}
-{% set title = {'Open':'Looking for a donor','Matched':'Donor matched','Fulfilled':'Request fulfilled','Cancelled':'Request cancelled'}[r.state] %}
+{% set asker = r.requester_id is not none and r.requester_id==me.id %}
+{# step = how many of the four progress steps are done. -1 means the request was closed. #}
+{% set step = {'Pending':0,'Open':1 if r.alerted else 0,'Matched':2,'Fulfilled':3}.get(r.state, -1) %}
+{% set title = {'Pending':'Waiting for the hospital to confirm','Declined':'Request not confirmed','Open':'Looking for a donor','Matched':'Donor found','Fulfilled':'Donation completed','Cancelled':'Request cancelled'}[r.state] %}
 <div class="track-top">
-  <a class="link" href="/activity">Back to requests</a>
+  <a class="link" href="{{ '/ask' if asker else '/activity' }}">Back to requests</a>
   <button class="btn ghost small" type="button" id="copy-link" hidden>Copy link</button>
 </div>
 
+{# The main card: what is needed, where it stands and what to do next #}
 <section class="label-card {{ r.state }}">
   <div class="label-group">
     <small>Blood needed</small>
@@ -16,11 +21,21 @@
     <small>Request #{{ r.id }}</small>
   </div>
   <div class="label-body">
-    <div class="label-tags"><span class="tag {{ r.state }}">{{ r.state }}</span>{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% endif %}</div>
+    <div class="label-tags"><span class="tag {{ r.state }}">{{ r.state|status }}</span>{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% endif %}</div>
     <h1>{{ title }}</h1>
     <p class="muted">{{ r.units }} unit{{ '' if r.units==1 else 's' }} for {{ r.hospital }}, {{ r.city }}</p>
     <div class="next">
-    {% if me.role=='donor' %}
+    {# 1. The person who asked for this blood #}
+    {% if asker %}
+      {% if r.state=='Pending' %}<p>{{ r.hospital }} has been asked to check this. No donor is alerted until it confirms. If it is urgent, tell the staff on the ward about request #{{ r.id }}.</p>
+      {% elif r.state=='Open' and r.alerted %}<p>The hospital confirmed. {{ r.alerted }} donor{{ '' if r.alerted==1 else 's' }} alerted, and we will tell you when one accepts.</p>
+      {% elif r.state=='Open' %}<p>The hospital confirmed, but no eligible donor was found. Ask the staff what other options there are.</p>
+      {% elif r.state=='Matched' %}<p>A donor accepted. The hospital will arrange the donation with them.</p>
+      {% elif r.state=='Fulfilled' %}<p>The donation is complete. We wish the patient a quick recovery.</p>
+      {% elif r.state=='Declined' %}<p>This was closed before the hospital confirmed it, so no donor was alerted. Speak to the hospital staff if blood is still needed.</p>
+      {% else %}<p>This request is closed and no longer needs a donor.</p>{% endif %}
+      {% if r.state in ['Pending','Open','Matched'] %}<div class="actions">{{ act(r,'cancel','Withdraw request',csrf,'btn danger','Withdraw this request?') }}</div>{% endif %}
+    {% elif me.role=='donor' %}
       {% if r.state=='Open' %}
         <p>Your blood group is compatible. Accept only if you can travel to {{ r.city }}.</p>
         <div class="actions">{{ act(r,'accept','Accept request',csrf,'btn') }}</div>
@@ -32,34 +47,50 @@
         <div class="actions"><a class="btn" href="/certificate">View certificate</a></div>
       {% else %}<p>This request is closed. No action is needed.</p>{% endif %}
     {% else %}
-      {% if r.state=='Open' and r.alerted %}<p>{{ r.alerted }} donor{{ '' if r.alerted==1 else 's' }} alerted. The first to accept is matched with this request.</p>
+      {% if r.state=='Pending' and me.role=='hospital' %}<p><b>{{ r.requester }}</b> asked for this for <b>{{ r.patient }}</b>. Confirm only if you are treating this patient and the blood group, units and urgency match your records.</p>
+      {% elif r.state=='Pending' %}<p>{{ r.requester }} asked for this. {{ r.hospital }} has not confirmed it, so no donor has been alerted.</p>
+      {% elif r.state=='Declined' %}<p>This was closed before the hospital confirmed it. No donor was alerted.</p>
+      {% elif r.state=='Open' and r.alerted %}<p>{{ r.alerted }} donor{{ '' if r.alerted==1 else 's' }} alerted. The first to accept is matched with this request.</p>
       {% elif r.state=='Open' %}<p>No eligible donor was found, so nobody was alerted. {% if r.urgency=='Normal' %}A critical request searches a wider area.{% else %}Donors may be resting or unavailable.{% endif %}</p>
-      {% elif r.state=='Matched' %}<p><b>{{ r.donor }}</b> agreed to donate. Mark the request fulfilled once the donation is complete.</p>
+      {% elif r.state=='Matched' %}<p><b>{{ r.donor }}</b> agreed to donate. Mark this as completed after the donation.</p>
       {% elif r.state=='Fulfilled' %}<p><b>{{ r.donor or 'A donor' }}</b> completed this donation.</p>
       {% else %}<p>This request was closed and no longer needs a donor.</p>{% endif %}
       <div class="actions">
-        {% if r.state=='Matched' %}{{ act(r,'fulfil','Mark fulfilled',csrf,'btn') }}
+        {% if r.state=='Pending' %}{% if me.role=='hospital' %}{{ act(r,'confirm','Confirm and alert donors',csrf,'btn') }}{% endif %}
+          {% if r.requester_phone %}<a class="btn ghost" href="tel:{{ r.requester_phone }}">{{ icon('phone') }}Call {{ r.requester_phone }}</a>{% endif %}
+          {{ act(r,'cancel','Decline' if me.role=='hospital' else 'Remove',csrf,'btn danger','Close this request without alerting donors?') }}{% endif %}
+        {% if r.state=='Matched' %}{{ act(r,'fulfil','Mark as completed',csrf,'btn') }}
           {% if r.donor_phone %}<a class="btn ghost" href="tel:{{ r.donor_phone }}">{{ icon('phone') }}Call {{ r.donor_phone }}</a>{% endif %}{% endif %}
         {% if me.role=='hospital' and me.verified and r.state=='Open' and not r.alerted %}<a class="btn" href="/new?group={{ r.blood_group|urlencode }}&amp;city={{ r.city|urlencode }}">Post a new request</a>{% endif %}
         {% if r.state in ['Open','Matched'] %}{{ act(r,'cancel','Cancel request',csrf,'btn danger','Cancel this request?') }}{% endif %}
       </div>
     {% endif %}
+    {# Only for the person who did the last action, and only for a few minutes #}
+    {% if can_undo %}<div class="undo">{{ act(r,'undo','Undo my last action',csrf,'btn ghost small') }}<small>Pressed the wrong button? You can undo it for {{ undo_minutes }} minutes.</small></div>{% endif %}
     </div>
   </div>
 </section>
 
-{% if r.state != 'Cancelled' %}
+{# The four progress steps #}
+{% if r.state not in ['Cancelled','Declined'] %}
 <section class="card"><h2 class="sr">Progress</h2>
   <ol class="timeline">
   {% for label, note in [('Request posted', r.created|when),
-      ('Donors alerted', 'By SMS and email (simulated)' if me.role=='donor' else (r.alerted ~ ' alerted') if r.alerted else 'Nobody eligible'),
-      ('Donor matched', 'You accepted' if me.role=='donor' and step>=2 else (r.donor or 'Matched') if step>=2 else 'Waiting for a donor'),
-      ('Fulfilled', 'Donation complete' if step==3 else 'After the donation')] %}
+      ('Donors alerted', 'After the hospital confirms' if r.state=='Pending' else 'By SMS and email (simulated)' if me.role=='donor' and not asker else (r.alerted ~ ' alerted') if r.alerted else 'Nobody eligible'),
+      ('Donor found', 'A donor accepted' if asker and step>=2 else 'You accepted' if me.role=='donor' and step>=2 else (r.donor or 'Matched') if step>=2 else 'Waiting for a donor'),
+      ('Completed', 'Donation recorded' if step==3 else 'After the donation')] %}
     <li class="{{ 'done' if loop.index0 <= step }}{{ ' now' if loop.index0==step and step<3 }}" {% if loop.index0==step %}aria-current="step"{% endif %}>
       <i>{% if loop.index0 <= step %}{{ icon('check') }}{% else %}{{ loop.index }}{% endif %}</i>
       <div><b>{{ label }}</b><small>{{ note }}</small></div></li>
   {% endfor %}
   </ol>
+</section>
+{% endif %}
+
+{# Every command that was run on this request (see patterns/command.py) #}
+{% if log %}
+<section class="card action-log"><h2>Action log</h2>
+  <ul>{% for entry in log %}<li><b>{{ entry.action }}</b><small>{{ entry.name }}, {{ entry.created|when }}</small></li>{% endfor %}</ul>
 </section>
 {% endif %}
 
@@ -75,22 +106,24 @@
         {% if d.accepted %}<span class="tag Fulfilled">Accepted</span>{% endif %}
       </li>{% endfor %}
     </ul>
-    {% else %}<p class="empty">Nobody was alerted for this request.</p>{% endif %}
+    {% else %}<p class="empty">{{ 'Donors are alerted once the hospital confirms.' if r.state=='Pending' else 'Nobody was alerted for this request.' }}</p>{% endif %}
   </section>
-  {% else %}
+  {% elif not asker %}
   <section class="card"><h2>Before you donate</h2>
     <ul class="checks">
       {% for tip in ['Bring a photo ID and arrive rested', 'Eat a normal meal and drink water first', 'Tell staff about any illness, medicine or recent travel'] %}<li>{{ icon('check') }}<span>{{ tip }}</span></li>{% endfor %}
     </ul>
-    <p class="muted">Hospital staff make the final decision on whether you can donate. <a class="link" href="/guide">Check compatibility</a></p>
+    <p class="muted">Hospital staff make the final decision on whether you can donate. <a class="link" href="/eligibility">Can I donate?</a></p>
   </section>
   {% endif %}
   <section class="card"><h2>Details</h2>
     <dl><dt>Blood group</dt><dd>{{ r.blood_group }}</dd><dt>Units</dt><dd>{{ r.units }}</dd><dt>Urgency</dt><dd>{{ r.urgency }}</dd>
-    <dt>Hospital</dt><dd>{{ r.hospital }}</dd><dt>City</dt><dd>{{ r.city }}</dd><dt>Posted</dt><dd>{{ r.created|when }}</dd></dl>
+    <dt>Hospital</dt><dd>{{ r.hospital }}</dd><dt>City</dt><dd>{{ r.city }}</dd><dt>Posted</dt><dd>{{ r.created|when }}</dd>
+    {% if r.requester_id and (asker or me.role!='donor') %}<dt>Patient</dt><dd>{{ r.patient }}</dd><dt>Asked by</dt><dd>{{ 'You' if asker else r.requester }}</dd>{% endif %}</dl>
   </section>
 </div>
 
+{# Only a drawing, not GPS #}
 <details class="route-more"><summary>Show route illustration</summary><p class="muted">A drawing, not a live map.</p>
 <svg class="routemap" viewBox="0 0 390 260" role="img" aria-label="Illustration of the route from donor to hospital">
   <g class="roads" stroke-width="10" fill="none"><path d="M0 60L390 30M0 150L390 190M70 0L110 260M270 0L235 260M0 230L390 90"/></g>
@@ -100,4 +133,4 @@
 </svg>
 </details>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/track.js') }}?v=8"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/track.js') }}?v=9"></script>{% endblock %}

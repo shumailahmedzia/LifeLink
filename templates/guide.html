@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=8">{% endblock %}
+{# Who can give blood to whom. guide.js answers the questions and highlights the table. #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=9">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
-<div class="head"><div><h1>Blood compatibility</h1><p class="muted">Red cell compatibility by blood group.</p></div></div>
+<div class="head"><div><h1>Blood compatibility</h1><p class="muted">Choose a blood group to see who it can help.</p></div></div>
 
-<section class="card explorer">
+<div class="cols"><section class="card explorer">
   <div class="head"><h2>Compatibility</h2>
     <div class="toggle" role="group" aria-label="Direction">
       <button type="button" data-mode="give" aria-pressed="true">Donate to</button><button type="button" data-mode="get" aria-pressed="false">Receive from</button>
@@ -18,19 +19,13 @@
   </table></div>
 </section>
 
-<section class="card">
-  <h2>Eligibility check</h2>
-  <p class="muted">Basic screening only. This is not medical advice.</p>
-  <form id="check">
-    <fieldset><legend>Are you 18 or older?</legend><label><input type="radio" name="age" value="yes" required> Yes</label><label><input type="radio" name="age" value="no"> No</label></fieldset>
-    <fieldset><legend>Do you feel healthy today?</legend><label><input type="radio" name="well" value="yes" required> Yes</label><label><input type="radio" name="well" value="no"> No</label></fieldset>
-    <fieldset><legend>Can you travel to donate at the moment?</legend><label><input type="radio" name="free" value="yes" required> Yes</label><label><input type="radio" name="free" value="no"> No</label></fieldset>
-    <label class="date">Last donation <span class="muted">(leave empty if you have never donated)</span><input type="date" name="last"></label>
-    <button class="btn">Check</button>
-  </form>
-  <div id="verdict" role="status" hidden></div>
-  <p class="muted small-print">Real rules differ between blood banks and cover much more than this. Always confirm with medical staff.</p>
-</section>
-<script>const GUIDE = {compatible: {{ compatible|tojson }}, gap: {{ gap|tojson }}, mine: {{ (me.blood_group if me and me.role=='donor' else 'O-')|tojson }}};</script>
+<section class="card"><h2>Easy to remember</h2>
+  <ul class="facts"><li>{{ icon('heart') }}<div><b>O- can give to everyone</b><small>It is used in emergencies when the patient's group is unknown.</small></div></li>
+  <li>{{ icon('users') }}<div><b>AB+ can receive from everyone</b><small>Any red cells are compatible.</small></div></li>
+  <li>{{ icon('drop') }}<div><b>Negative can give to positive</b><small>Positive blood cannot go to a negative patient.</small></div></li></ul>
+  <p class="muted">This is about red cells. Medical staff always test before a transfusion.</p></section>
+</div>
+{# Hands the data from Python to guide.js #}
+<script>const GUIDE = {compatible: {{ compatible|tojson }}, mode: {{ ('get' if me and me.role=='hospital' else 'give')|tojson }}, mine: {{ (me.blood_group if me and me.role=='donor' else 'O-')|tojson }}};</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=8"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=9"></script>{% endblock %}

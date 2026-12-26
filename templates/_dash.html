@@ -1,19 +1,55 @@
 {# Panels shared by the donor, hospital and admin dashboards #}
-{% from "_parts.html" import act, bag %}
+{% from "_parts.html" import act, bag, icon %}
 
+{# plural(2, "unit") gives "2 units" #}
 {% macro plural(n, word) %}{{ n }} {{ word }}{{ '' if n==1 else 's' }}{% endmacro %}
 
+{# One number with a plain label. `tone` colours only the icon. #}
+{% macro tile(pic, label, value, note='', url='', tone='') %}
+<{{ 'a href="%s"'|format(url)|safe if url else 'div' }} class="kpi {{ tone }}"><i>{{ icon(pic) }}</i><div><span>{{ label }}</span><strong>{{ value }}</strong>{% if note %}<small>{{ note }}</small>{% endif %}</div></{{ 'a' if url else 'div' }}>
+{% endmacro %}
+
+{# Three short steps for first-time users. Hidden for good once closed. #}
+{% macro how(key, steps) %}
+<section class="how" data-how="{{ key }}" aria-label="How it works"><ol>
+{% for title, text in steps %}<li><i>{{ loop.index }}</i><div><b>{{ title }}</b><small>{{ text }}</small></div></li>{% endfor %}
+</ol><button type="button" class="how-close" aria-label="Hide these steps">×</button></section>
+{% endmacro %}
+
+{# Horizontal bars. rows: (label, number). `lit` marks the bars to colour; the rest are grey. #}
+{% macro bars(rows, unit, lit=none) %}
+{% set most = rows|map(attribute=1)|max or 1 %}
+<ul class="bars">{% for label, n in rows %}
+  <li tabindex="0" data-tip="{{ label }}: {{ plural(n, unit) }}" class="{{ 'off' if lit is not none and label not in lit }}"><span>{{ label }}</span><i>{% if n %}<em style="width:{{ (100 * n / most)|round(1) }}%"></em>{% endif %}</i><b>{{ n }}</b></li>
+{% endfor %}</ul>
+{% endmacro %}
+
+{# Where requests stand: one bar split by status, with every number in the key. #}
+{# A heading such as "Karachi had the most requests". It also handles a tie. #}
+{% macro most(rows, one, many, tie) %}{% set top = rows|map(attribute=1)|max %}{% set names = rows|selectattr(1,'equalto',top)|map(attribute=0)|list %}{{ names[0] ~ ' ' ~ one if names|length==1 else names|join(' and ') ~ ' ' ~ many if names|length==2 else tie }}{% endmacro %}
+{% macro status_panel(report, title='Where requests stand') %}
+<section class="card"><h2>{{ title }}</h2><p class="muted">Posted in the last {{ report.days }} days</p>
+{% if report.total %}
+  <div class="split" role="img" aria-label="{% for s in ['Open','Matched','Fulfilled','Cancelled'] %}{{ s|status }}: {{ report.states[s] }}. {% endfor %}">
+  {% for s in ['Open','Matched','Fulfilled','Cancelled'] if report.states[s] %}<i class="s-{{ s }}" style="flex-grow:{{ report.states[s] }}" data-tip="{{ s|status }}: {{ report.states[s] }} of {{ report.total }}"></i>{% endfor %}</div>
+  <ul class="key">{% for s, text in [('Open','Waiting for a donor to accept'),('Matched','A donor accepted'),('Fulfilled','Blood was donated'),('Cancelled','Closed without a donation')] %}
+    <li><i class="s-{{ s }}"></i><div>{{ s|status }}<small>{{ text }}</small></div><b>{{ report.states[s] }}</b></li>{% endfor %}</ul>
+{% else %}<div class="blank">No requests in this period.</div>{% endif %}
+</section>
+{% endmacro %}
+
+{# One blood bag per group: donors who can help, next to the units needed. #}
 {% macro supply_panel(supply, mine='') %}
 <section class="card supply">
-  <h2>Blood supply</h2>
-  <p class="muted">Eligible donors compatible with each patient group.</p>
+  <h2>Can we help each blood group?</h2>
+  <p class="muted">Donors who can give to a patient of each group today, next to the units requested now.</p>
   <ul>
   {% for s in supply %}
     <li class="{{ 'mine' if s.group==mine }}">
       {{ bag(s.group, s.level, s.status) }}
       <div><span class="sr">{{ s.group }}:</span>
         <b>{{ plural(s.can_help, 'donor') }}</b>
-        <span>{{ plural(s.needed, 'unit') if s.needed else 'None' }} needed</span>
+        <span>{{ plural(s.needed, 'unit') ~ ' needed' if s.needed else 'None needed' }}</span>
         <span class="level {{ s.status }}">{{ 'No donors' if not s.can_help else {'critical':'Shortage','low':'Running low','good':'Enough'}[s.status] }}</span>
         {% if s.group==mine %}<small>Your group</small>{% endif %}
       </div>
@@ -23,6 +59,7 @@
 </section>
 {% endmacro %}
 
+{# A column chart of requests per day, with the same numbers in a table. #}
 {% macro trend_panel(trend, empty) %}
 {% set most = trend|map(attribute='count')|max %}
 {% set total = trend|sum(attribute='count') %}
@@ -57,20 +94,23 @@
   <li>
     <span class="blood large">{{ r.blood_group }}</span>
     <div class="grow">
-      <b>{% if role=='hospital' %}{{ plural(r.units, 'unit') }} in {{ r.city }}{% else %}{{ r.hospital }} needs {{ plural(r.units, 'unit') }} in {{ r.city }}{% endif %}</b>
-      {% if r.urgency=='Critical' and r.state=='Open' %}<span class="tag crit">Critical</span>{% endif %}
+      <b class="what">{% if role=='hospital' %}{{ plural(r.units, 'unit') }} in {{ r.city }}{% else %}{{ r.hospital }} {{ 'was asked for' if r.state in ['Pending','Declined'] else 'needs' }} {{ plural(r.units, 'unit') }} in {{ r.city }}{% endif %}</b>
+      {% if role!='donor' or r.state!='Open' %}<span class="tag {{ r.state }}">{{ r.state|status }}</span>{% endif %}
+      {% if r.urgency=='Critical' and r.state in ['Pending','Open','Matched'] %}<span class="tag crit">Critical</span>{% endif %}
       <p class="muted">
       {%- if r.state=='Open' and role=='donor' %}{{ 'Compatible with your blood group.' if can else 'Compatible, but you are not currently eligible.' }}
-      {%- elif r.state=='Open' and r.alerted %}Awaiting donor. {{ plural(r.alerted, 'donor') }} notified.
+      {%- elif r.state=='Open' and r.alerted %}{{ plural(r.alerted, 'donor') }} notified. Waiting for one to accept.
+      {%- elif r.state=='Pending' %}{{ r.requester }} asked for this. {{ 'Check it against your records. Donors are not alerted until you confirm.' if role=='hospital' else 'Waiting for the hospital to confirm.' }}
+      {%- elif r.state=='Declined' %}Closed before the hospital confirmed it. No donor was alerted.
       {%- elif r.state=='Open' %}No eligible donor found.
       {%- elif r.state=='Matched' and role=='donor' %}Accepted. Contact the hospital to arrange a time.
-      {%- elif r.state=='Matched' %}{{ r.donor }} accepted. Mark as fulfilled after the donation.
-      {%- elif r.state=='Fulfilled' %}Fulfilled.
-      {%- else %}Cancelled.{% endif %}</p>
+      {%- elif r.state=='Matched' %}{{ r.donor }} accepted. Mark it completed after the donation.
+      {%- elif r.state=='Fulfilled' %}The donation is complete.
+      {%- else %}Closed without a donation.{% endif %}</p>
     </div>
     <div class="actions">
-      <a class="btn {{ '' if r.state=='Matched' or (role=='donor' and can and r.state=='Open') else 'ghost' }}" href="/request/{{ r.id }}" aria-label="Open request {{ r.id }}">{{ 'Respond' if role=='donor' and can and r.state=='Open' else 'View' }}</a>
-      {% if role=='admin' and r.state in ['Open','Matched'] %}{{ act(r,'cancel','Remove',csrf,'btn danger','Remove this request as fake?') }}{% endif %}
+      <a class="btn {{ '' if (r.state=='Matched' and role!='admin') or (r.state=='Pending' and role=='hospital') or (role=='donor' and can and r.state=='Open') else 'ghost' }}" href="/request/{{ r.id }}" aria-label="Open request {{ r.id }}">{{ 'Respond' if role=='donor' and can and r.state=='Open' else 'Check' if role=='hospital' and r.state=='Pending' else 'View' }}</a>
+      {% if role=='admin' and r.state in ['Pending','Open','Matched'] %}{{ act(r,'cancel','Remove',csrf,'btn danger','Remove this request as fake?') }}{% endif %}
     </div>
   </li>
 {% endfor %}

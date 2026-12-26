@@ -1,26 +1,33 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=8">{% endblock %}
+{# The admin's home page #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=9">{% endblock %}
 {% from "_parts.html" import icon %}
-{% from "_dash.html" import request_list, supply_panel, trend_panel %}
+{% from "_dash.html" import request_list, supply_panel, trend_panel, status_panel, tile, plural %}
 {% block content %}
 {% set waiting = hospitals|rejectattr('verified')|list %}
-<div class="head"><h1>Administration</h1></div>
-<section class="card"><h2>Pending verification</h2>
-{% if waiting %}<ul class="requests">{% for h in waiting %}
+<div class="head"><div><h1>Administration</h1><p class="muted">What is happening on LifeLink today</p></div>
+{% if not sample %}<form method="post" action="/demo" data-confirm="Add fictional donors, requests and alerts to the database?">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost">{{ icon('plus') }}Load sample data</button></form>{% endif %}</div>
+{# The key numbers #}
+<div class="kpis">
+  {{ tile('shield','Hospitals to verify',waiting|length,'They cannot post until you check them' if waiting else 'All done','/hospitals','warn' if waiting else 'good') }}
+  {{ tile('clock','Looking for a donor',totals.open,'Requests nobody accepted yet','/activity','warn') }}
+  {{ tile('check','Completed',totals.fulfilled,'Requests that ended in a donation','/reports','good') }}
+  {{ tile('users','Donors ready today',totals.ready,'of ' ~ plural(totals.donors, 'registered donor'),'/find','info') }}
+</div>
+{# Hospitals that still need to be checked #}
+{% if waiting %}<section class="card"><h2>Waiting for you: verify hospitals</h2>
+<ul class="requests">{% for h in waiting %}
   <li>{{ icon('hospital') }}<div class="grow"><b>{{ h.name }}</b><p class="muted">{{ h.city }}, {{ h.email }}</p></div>
   <form method="post" action="/verify/{{ h.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" aria-label="Verify {{ h.name }}">Verify</button></form></li>{% endfor %}</ul>
-{% else %}<p class="empty">No hospitals are awaiting verification.</p>{% endif %}
+</section>{% endif %}
+<div class="halves">{{ trend_panel(trend, "No requests in the last two weeks.") }}{{ status_panel(report) }}</div>
+{{ supply_panel(supply) }}
+{# The five newest requests #}
+<section class="card"><h2>Newest requests</h2>
+{% if requests %}{{ request_list(requests[:5], 'admin', csrf) }}
+  {% if requests|length > 5 %}<p><a class="link" href="/activity">See all {{ requests|length }}</a></p>{% endif %}
+{% else %}<div class="blank">{{ icon('list') }}<p><b>No requests yet</b><br>Requests appear here when hospitals post them.</p></div>{% endif %}
 </section>
-<section class="card"><h2>Recent requests</h2>
-{% if requests %}{{ request_list(requests[:6], 'admin', csrf) }}
-  {% if requests|length > 6 %}<p><a class="link" href="/activity">See all {{ requests|length }}</a></p>{% endif %}
-{% else %}<div class="blank"><div><p><b>No requests yet.</b><br>Load sample data to test the system.</p>
-  <form method="post" action="/demo" data-confirm="Add fictional requests, donations and alerts to the database?">
-  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">{{ icon('plus') }}Load sample data</button></form></div></div>{% endif %}
-</section>
-<details class="more"><summary>Statistics</summary>
-  {{ trend_panel(trend, "No requests in the last two weeks.") }}
-  {{ supply_panel(supply) }}
-</details>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}?v=8"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}?v=9"></script>{% endblock %}

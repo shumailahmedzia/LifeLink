@@ -1,24 +1,261 @@
 /* Guide */
-.toggle{display:flex;padding:4px;border-radius:12px;background:var(--tint)}
-.toggle button{border:0;background:none;padding:8px 18px;border-radius:9px;font-weight:600;cursor:pointer}
-.toggle [aria-pressed=true]{background:var(--red);color:#fff}
-.explorer>.head{margin-bottom:4px}
-.groups{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin:18px 0}
-.groups button{padding:10px 0;border:1px solid var(--field);border-radius:10px;background:var(--surface);font:700 1.1rem var(--display);cursor:pointer}
-.groups button:hover{background:var(--tint)}.groups [aria-pressed=true],.groups [aria-pressed=true]:hover{background:var(--ink);border-color:var(--ink);color:var(--surface)}
-.answer{margin:18px 0;font-size:1.15rem}
-.matrix{text-align:center;max-width:760px}.matrix caption{text-align:left;color:var(--muted);padding-bottom:8px}
-.matrix th,.matrix td{text-align:center;padding:9px 6px}.matrix td{color:var(--muted)}.matrix .yes{background:var(--good-bg);color:var(--good)}.matrix .hit{outline:2px solid var(--accent);outline-offset:-3px}
-#check fieldset{margin:0 0 16px}#check fieldset label{display:inline-flex;align-items:center;gap:6px;margin-right:22px}#check input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--red)}
-.date{display:block;margin-bottom:18px;font-weight:600}.date span{font-weight:400}
-#verdict{margin-top:18px;padding:14px 18px;border-radius:12px;background:var(--low-bg);border:1px solid var(--low)}#verdict.ok{background:var(--good-bg);border-color:var(--good)}
-.small-print{margin-top:16px;font-size:.9rem}
+.toggle {
+  display: flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--tint);
+}
+
+.toggle button {
+  border: 0;
+  background: none;
+  padding: 8px 18px;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle [aria-pressed=true] {
+  background: var(--red);
+  color: #fff;
+}
+
+.explorer>.head { margin-bottom: 4px; }
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(8,1fr);
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.groups button {
+  padding: 10px 0;
+  border: 1px solid var(--field);
+  border-radius: 10px;
+  background: var(--surface);
+  font: 700 1.1rem var(--display);
+  cursor: pointer;
+}
+
+.groups button:hover { background: var(--tint); }
+
+.groups [aria-pressed=true],
+.groups [aria-pressed=true]:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.answer {
+  margin: 18px 0;
+  font-size: 1.15rem;
+}
+
+.matrix { text-align: center; }
+
+.matrix caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 8px;
+}
+
+.matrix th,
+.matrix td {
+  text-align: center;
+  padding: 9px 6px;
+}
+
+.matrix td { color: var(--muted); }
+
+.matrix .yes {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.matrix .hit {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+#check fieldset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+#check legend {
+  float: left;
+  margin: 0;
+}
+
+.yesno {
+  display: flex;
+  gap: 8px;
+}
+
+.yesno input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.yesno span {
+  display: block;
+  min-width: 76px;
+  padding: 8px 0;
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yesno span:hover { background: var(--bg); }
+
+.yesno :checked+span {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.yesno :focus-visible+span {
+  outline: 3px solid var(--info);
+  outline-offset: 2px;
+}
+
+.facts {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.facts li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.facts li:first-child { border: 0; }
+.facts small { display: block; }
+
+.facts .icon {
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+.date {
+  display: block;
+  margin: 14px 0 18px;
+  font-weight: 600;
+}
+
+.date span { font-weight: 400; }
+
+#verdict {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--low-bg);
+  border: 1px solid var(--low);
+}
+
+#verdict.ok {
+  background: var(--good-bg);
+  border-color: var(--good);
+}
+
+.small-print {
+  margin-top: 16px;
+  font-size: .9rem;
+}
 
 /* Donor leaderboard */
-.ranks .place{font:700 1.3rem var(--display)}.ranks .mine td{background:var(--tint)}.ranks td:first-child,.ranks th:first-child{padding-left:12px}
-.meter{display:inline-block;width:90px;height:8px;margin-right:10px;border-radius:4px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--red)}
-.medal{display:inline-block;width:14px;height:14px;margin-right:8px;border-radius:50%;vertical-align:-2px;border:2px dashed var(--field)}
-.medal.bronze{background:#b9764a;border:0}.medal.silver{background:#aeb6c4;border:0}.medal.gold{background:#d9a514;border:0}
-.tiers{list-style:none;padding:0;margin-bottom:14px}.tiers li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.tiers .medal{width:34px;height:34px}.tiers small{display:block}
-@media(max-width:900px){.groups{grid-template-columns:repeat(4,1fr)}}
-@media(max-width:520px){.meter,.ranks tr>:nth-child(4){display:none}}
+.ranks .place { font: 700 1.3rem var(--display); }
+.ranks .mine td { background: var(--tint); }
+
+.ranks td:first-child,
+.ranks th:first-child {
+  padding-left: 12px;
+}
+
+.meter {
+  display: inline-block;
+  width: 90px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+
+.medal {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: -2px;
+  border: 2px dashed var(--field);
+}
+
+.medal.bronze {
+  background: #b9764a;
+  border: 0;
+}
+
+.medal.silver {
+  background: #aeb6c4;
+  border: 0;
+}
+
+.medal.gold {
+  background: #d9a514;
+  border: 0;
+}
+
+.tiers {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.tiers li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.tiers .medal {
+  width: 34px;
+  height: 34px;
+}
+
+.tiers small { display: block; }
+
+@media(max-width:900px) {
+  .groups { grid-template-columns: repeat(4,1fr); }
+}
+
+@media(max-width:520px) {
+  .meter,
+  .ranks tr>:nth-child(4) {
+    display: none;
+  }
+}

@@ -1,20 +1,54 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=8">{% endblock %}
+{# The donor's home page #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=9">{% endblock %}
 {% from "_parts.html" import icon %}
-{% from "_dash.html" import request_list, plural %}
+{% from "_dash.html" import request_list, plural, tile, how, bars %}
 {% block content %}
+{# can = alerts are on and the waiting time is over #}
 {% set can = me.available and not wait %}
-<div class="head"><div><h1>{{ me.name }}</h1><p class="muted">Blood group {{ me.blood_group }}, {{ me.city }}</p></div></div>
-<section class="card status">
-  <div class="grow"><h2>{% if wait %}Next eligible in {{ plural(wait, 'day') }}{% elif not me.available %}Marked as unavailable{% else %}Eligible to donate{% endif %}</h2>
-    <p class="muted">{% if not me.available %}You will not receive new requests.{% elif wait %}New requests resume after the waiting period.{% else %}You will be notified of compatible requests.{% endif %}</p></div>
+{% set open = requests|selectattr('state','equalto','Open')|list %}
+{% set accepted = requests|selectattr('state','equalto','Matched')|list %}
+<div class="head"><div><h1>Hello, {{ me.name }}</h1><p class="muted">Blood group {{ me.blood_group }}, {{ me.city }}</p></div>
+  <a class="btn ghost" href="/ask">{{ icon('plus') }}Ask for blood</a></div>
+{# Blood this donor asked for, if any #}
+{% if asked %}<section class="card"><h2>Blood you asked for</h2><ul class="requests">{% for r in asked %}
+  <li><span class="blood large">{{ r.blood_group }}</span><div class="grow"><b class="what">{{ plural(r.units, 'unit') }} for {{ r.patient }}</b> <span class="tag {{ r.state }}">{{ r.state|status }}</span><p class="muted">{{ r.hospital }}, {{ r.city }}</p></div>
+  <div class="actions"><a class="btn ghost" href="/request/{{ r.id }}" aria-label="View request {{ r.id }}">View</a></div></li>{% endfor %}</ul></section>{% endif %}
+{{ how('donor', [('Get an alert','We tell you when a patient needs your blood.'),('Accept','Only if you can travel to the hospital.'),('Donate','Staff check you first. Bring a photo ID.')]) }}
+{# The key numbers #}
+<div class="kpis">
+  {{ tile('list','Requests you can help',open|length if can else 0,'Waiting for an answer' if can and open else 'Nothing to answer now','/activity','warn') }}
+  {{ tile('hospital','Accepted by you',accepted|length,'Contact the hospital' if accepted else 'None at the moment','','info') }}
+  {{ tile('heart','Your donations',me.donations,'View certificate' if me.donations else 'Your first one is waiting','/certificate' if me.donations else '','good') }}
+  {{ tile('trophy','Your rank','#' ~ rank if me.donations else '–','Among all donors','/heroes') }}
+</div>
+{# Left: requests to answer. Right: whether they can donate today, and the next badge. #}
+<div class="cols">
+<section class="card"><h2>{{ 'Requests that need you' if can else 'Requests' }}</h2>
+{% set shown = accepted + open %}
+{% if shown %}{{ request_list(shown[:5], 'donor', can=can) }}
+  {% if shown|length > 5 %}<p><a class="link" href="/activity">See all {{ shown|length }}</a></p>{% endif %}
+{% else %}<div class="blank">{{ icon('heart') }}<p>{% if can %}<b>No requests for you right now</b><br>We will alert you when a patient needs your blood.{% elif wait %}<b>You are resting after your donation</b><br>New requests start again in {{ plural(wait, 'day') }}.{% else %}<b>Your alerts are off</b><br>Turn them on to get requests.{% endif %}</p></div>{% endif %}
+</section>
+<div>
+<section class="card ready"><h2>Can you donate today?</h2>
+  <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="{{ ready }}% of the waiting time has passed"><circle cx="60" cy="60" r="52" pathLength="100"/>{% if ready %}<circle class="on {{ 'full' if can }}" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="{{ ready }} 100"/>{% endif %}
+    <text x="60" y="{{ 57 if wait else 68 }}">{{ wait if wait else 'Yes' if me.available else 'Off' }}</text>{% if wait %}<text class="sub" x="60" y="77">{{ 'day' if wait==1 else 'days' }} left</text>{% endif %}</svg>
+  <p>{% if not me.available %}<b>You turned alerts off.</b> Turn them on when you can donate again.{% elif wait %}<b>Your body is recovering.</b> You can donate again in {{ plural(wait, 'day') }}.{% else %}<b>You have waited long enough.</b> You get an alert when you match.{% endif %}</p>
   <form method="post" action="/availability"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="home">
-    <button class="btn ghost">{{ 'Set as unavailable' if me.available else 'Set as available' }}</button></form>
+    <button class="btn ghost">{{ 'Turn alerts off' if me.available else 'Turn alerts on' }}</button></form>
+  <p><a class="link" href="/eligibility">Check your health too</a></p>
 </section>
-<section class="card"><h2>Requests</h2>
-{% if requests %}{{ request_list(requests[:5], 'donor', can=can) }}
-  {% if requests|length > 5 %}<p><a class="link" href="/activity">See all {{ requests|length }}</a></p>{% endif %}
-{% else %}<div class="blank">{{ icon('heart') }}<p><b>No compatible requests</b><br>New requests will be listed here.</p></div>{% endif %}
+{% if next_badge %}<section class="card"><h2>Next badge: {{ next_badge[0] }}</h2>
+  <div class="goal" role="img" aria-label="{{ me.donations }} of {{ next_badge[1] }} donations"><i style="width:{{ 100 * me.donations / next_badge[1] }}%"></i></div>
+  <p class="muted">{{ me.donations }} of {{ next_badge[1] }} donations</p></section>{% endif %}
+</div></div>
+{# A bar per blood group. Coloured bars are the groups this donor can help. #}
+<section class="card"><h2>What patients need right now</h2>
+  <p class="muted">Units requested, by the patient's blood group. {{ me.blood_group }} blood can help {{ 'every group' if helps|length==8 else helps|join(', ') }}.</p>
+  {% if supply|sum(attribute='needed') %}{{ bars(supply|map(attribute='group')|zip(supply|map(attribute='needed'))|list, 'unit', helps) }}
+  {% if helps|length < 8 %}<p class="twokey"><span><i></i>You can help</span><span><i class="off"></i>Needs another blood group</span></p>{% endif %}
+  {% else %}<div class="blank">No blood is being requested right now.</div>{% endif %}
 </section>
-{% if me.donations %}<p class="muted">{{ plural(me.donations, 'donation') }} recorded. <a class="link" href="/certificate">View certificate</a></p>{% endif %}
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}?v=9"></script>{% endblock %}

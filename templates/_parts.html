@@ -1,3 +1,6 @@
+{# Small pieces used on many pages. Import them with: from "_parts.html" import icon
+
+   icon("bell") draws one of the line icons below. #}
 {% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{{ {
 'drop':'<path fill="currentColor" stroke="none" d="M12 2S4.5 11.3 4.500 15.500a7.500 7.500 0 0 0 15 0C19.500 11.300 12 2 12 2Z"/>',
 'home':'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
@@ -17,17 +20,23 @@
 'download':'<path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/>','print':'<path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/>',
 'hospital':'<path d="M5 21V4h14v17M3 21h18M12 7v6M9 10h6M10 21v-4h4v4"/>',
 'heart':'<path d="M12 20S3.500 14.500 3.500 8.800A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 1.800C20.500 14.500 12 20 12 20Z"/>',
+'chart':'<path d="M4 4v16h16M8.5 16v-5M13 16V8M17.5 16v-3"/>',
+'shield':'<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2.200 2.200L15 10"/>',
+'users':'<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.6-3.800 3-6 6.500-6s5.900 2.200 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',
 'arrow':'<path d="M5 12h14M13 6l6 6-6 6"/>'}[name]|safe }}</svg>{% endmacro %}
 
 {# A blood bag filled to `level` percent. Always print the real number beside it. #}
 {% macro bag(group, level=100, status='good') %}<span class="bag {{ status }}{{ ' empty-bag' if not level }}" style="--level:{{ level }}%" aria-hidden="true"><i class="fill"></i><b>{{ group }}</b></span>{% endmacro %}
 
+{# A button that changes a request. It is a form, because changes must use POST.
+   "confirm" is an optional question to ask first. #}
 {% macro act(r, action, label, csrf, cls='btn', confirm='') %}
 <form method="post" action="/requests/{{ r.id }}/{{ action }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
   <input type="hidden" name="csrf" value="{{ csrf }}"><button class="{{ cls }}">{{ label }}</button>
 </form>
 {% endmacro %}
 
+{# A table of requests #}
 {% macro request_table(requests, empty, csrf='', admin=false) %}
 {% if requests %}
 <div class="table-box"><table class="stack">
@@ -38,7 +47,7 @@
     <td><span class="blood">{{ r.blood_group }}</span></td>
     <td data-label="Hospital">{{ r.hospital }}</td><td data-label="City">{{ r.city }}</td><td data-label="Units">{{ r.units }}</td>
     <td data-label="Urgency">{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% else %}{{ r.urgency }}{% endif %}</td>
-    <td data-label="Status"><span class="tag {{ r.state }}">{{ r.state }}</span></td>
+    <td data-label="Status"><span class="tag {{ r.state }}">{{ r.state|status }}</span></td>
     <td data-label="Posted" class="nowrap">{{ r.created|when }}</td>
     <td><div class="actions"><a class="btn small ghost" href="/request/{{ r.id }}" aria-label="View request {{ r.id }}">View</a>
       {% if admin and r.state in ['Open','Matched'] %}{{ act(r,'cancel','Remove',csrf,'btn small danger','Remove this request as fake?') }}{% endif %}</div></td>
@@ -49,10 +58,11 @@
 {% else %}<p class="empty">{{ empty }}</p>{% endif %}
 {% endmacro %}
 
+{# The list of simulated SMS and email messages #}
 {% macro alerts(inbox) %}
 <section class="card">
   <h2>Alerts</h2><p class="muted">Simulated SMS and email</p>
-  {% for m in inbox %}<div class="alert"><small>{{ m.channel }} · {{ m.created|when }}</small><p>{{ m.message }}</p></div>
+  {% for m in inbox %}<a class="alert" href="/alert/{{ m.id }}"><small>{{ m.channel }} · {{ m.created|when }}</small><p>{{ m.message }}</p></a>
   {% else %}<p class="empty">No alerts yet.</p>{% endfor %}
 </section>
 {% endmacro %}

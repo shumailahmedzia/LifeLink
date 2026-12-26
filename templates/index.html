@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# The landing page: our story, in five scenes. It is animated by parallax.js.
+   Elements with class "layer" move at their own data-speed. #}
 {% block body %}story{% endblock %}
 {% block content %}
 <canvas id="cells" aria-hidden="true"></canvas>
@@ -45,6 +47,7 @@
     <p>Each dot is a city with available donors.</p>
   </div>
   <svg class="map" viewBox="0 0 440 380" role="img" aria-label="Donor cities">
+    {# Turn latitude and longitude into a position on the drawing. More donors make a bigger ring. #}
     {% for city, n in dots.items() %}
       {% set lat, lon = coords[city] %}
       {% set x = (lon - 66) * 40 + 20 %}{% set y = (35 - lat) * 33 + 10 %}
@@ -74,6 +77,7 @@
   </svg>
 </section>
 
+{# data-count: the number that parallax.js counts up to #}
 <section class="scene" id="saved">
   <div class="sun layer" data-speed="0.4"></div>
   <div class="hill h1 layer" data-speed="0.18"></div>
@@ -86,7 +90,7 @@
       <div><b data-count="{{ stats.open }}">0</b>open requests</div>
       <div><b data-count="{{ stats.saved }}">0</b>fulfilled</div>
     </div>
-    <a class="btn" href="/">Become part of the story</a>
+    <a class="btn" href="{{ '/dashboard' if me else '/start' }}">Become part of the story</a>
     <p class="note">Student demo. Always confirm blood compatibility and donor eligibility with medical staff.</p>
   </div>
 </section>

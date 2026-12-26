@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{# The blood wheel, filters and donor list. find.js draws the results. #}
 {% from "_parts.html" import icon %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/find.css') }}?v=8">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/find.css') }}?v=10">{% endblock %}
 {% block content %}
-<div class="head"><div><h1>Find donors</h1><p class="muted">Choose the patient's blood group to see who can give.</p></div></div>
+<div class="head"><div><h1>{{ 'Donors' if me.role=='admin' else 'Find donors' }}</h1><p class="muted">Choose the patient's blood group to see who can give.</p></div></div>
 <div class="find">
   <div class="pickers">
     <section class="card wheel-card"><h2>Patient's blood group</h2><p class="muted">Red groups can give to this patient.</p>
@@ -15,6 +16,7 @@
   </div>
   <section class="card results" id="results">
     <h2 id="count" aria-live="polite"></h2>
+    <p class="muted" id="resting" hidden></p>
     <div class="filters">
       <label>Name<input type="search" id="name" placeholder="Search by name" autocomplete="off"></label>
       <label>City<select id="city"><option value="">All cities</option>{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></label>
@@ -24,9 +26,10 @@
     <div class="none" id="none" hidden>{{ icon('search') }}<h3 id="none-title"></h3><p class="muted" id="none-help"></p><button type="button" class="btn" id="none-action"></button></div>
   </section>
 </div>
+{# Hands the data from Python to find.js #}
 <script>
 const FIND = {donors: {{ donors|tojson }}, compatible: {{ compatible|tojson }},
               hospital: {{ (me.role=='hospital' and me.verified)|tojson }}};
 </script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/find.js') }}?v=8"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/find.js') }}?v=10"></script>{% endblock %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{# The hospital's request form. request.js shows who would be alerted. #}
 {% from "_parts.html" import icon %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=8">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=9">{% endblock %}
 {% block content %}
 <div class="head"><div><h1>New blood request</h1><p class="muted">Eligible donors are notified when you submit.</p></div></div>
 {% if not me.verified %}<p class="notice">An admin must verify your hospital before you can post requests. You can still try the preview.</p>{% endif %}
@@ -19,6 +20,7 @@
   {% set reach = {'Normal':'Within 200 km', 'Critical':'Within 1,500 km'} %}
   <fieldset><legend>Urgency</legend>
   <div class="options">{% for u in urgency %}<label class="option"><input type="radio" name="urgency" value="{{ u }}" {{ 'checked' if loop.first }}><span><b>{{ u }}</b><small>{{ reach[u] }}</small></span></label>{% endfor %}</div></fieldset>
+  {# More options: the three matching strategies (see strategy.py) #}
   {% set about = {'urgency':'Nearest donors first. Critical alerts everyone eligible, Normal alerts the closest five.',
                   'city':'Only donors in the request city, even when it is critical.',
                   'group':"Everyone eligible, listing donors with the patient's own group first."} %}
@@ -27,6 +29,7 @@
   <p class="peek"><a class="link" href="#preview" id="peek">See who will be alerted</a></p>
   <div class="actions"><button class="btn" id="post" {{ 'disabled' if not me.verified }}>Submit request</button><a class="btn ghost" href="/dashboard">Back</a></div>
 </form>
+{# The live preview, filled in by request.js #}
 <aside class="card preview" id="preview" aria-label="Preview">
   <h2>Donors to be notified</h2>
   <div id="result" aria-live="polite" aria-busy="true">
@@ -40,4 +43,4 @@
 </aside>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/request.js') }}?v=8"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/request.js') }}?v=9"></script>{% endblock %}

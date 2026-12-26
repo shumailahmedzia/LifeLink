@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{# "Can I donate?" The answers are checked by eligibility.js and never leave the browser. #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=9">{% endblock %}
+{% block content %}
+{% from "_parts.html" import icon %}
+<div class="head"><div><h1>Can I donate?</h1><p class="muted">Five quick questions. Your answers are not saved.</p></div></div>
+<div class="cols">
+<section class="card">
+  <form id="check" data-gap="{{ gap }}">
+    {% for name, text in [('age','Are you 18 or older?'),('weight','Do you weigh 50 kg or more?'),('well','Do you feel healthy today?'),('free','Can you travel to a hospital?')] %}
+    <fieldset><legend>{{ loop.index }}. {{ text }}</legend><div class="yesno"><label><input type="radio" name="{{ name }}" value="yes" required><span>Yes</span></label><label><input type="radio" name="{{ name }}" value="no"><span>No</span></label></div></fieldset>{% endfor %}
+    <label class="date">5. When did you last donate? <span class="muted">Leave empty if never</span><input type="date" name="last" value="{{ me.last_donation.isoformat() if me and me.last_donation else '' }}"></label>
+    <button class="btn">See my result</button>
+  </form>
+  <div id="verdict" role="status" hidden></div>
+</section>
+<section class="card"><h2>Before you go</h2>
+  <ul class="facts"><li>{{ icon('user') }}<div><b>Bring a photo ID</b><small>The hospital will ask for it.</small></div></li>
+  <li>{{ icon('drop') }}<div><b>Eat and drink first</b><small>A normal meal and plenty of water.</small></div></li>
+  <li>{{ icon('clock') }}<div><b>Wait {{ gap }} days between donations</b><small>{{ 'You have %d to go.'|format(wait) if wait else 'LifeLink counts this for you.' }}</small></div></li></ul>
+  <p class="muted">This is a simple guide, not medical advice. Hospital staff make the final decision.</p></section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/eligibility.js') }}?v=9"></script>{% endblock %}

@@ -1,19 +1,30 @@
-"""FACTORY METHOD: each factory decides which kind of User gets created."""
+"""FACTORY METHOD pattern: each factory decides which kind of User is created.
+
+Usage: UserFactory.for_role("donor").create(name="Ali", city="Karachi")
+"""
 from abc import ABC, abstractmethod
 from datetime import date
 
 
+# ---------- The users ----------
+
 class User(ABC):
+    """What every user has in common."""
     role = "user"
 
     def __init__(self, id=None, name="", email="", city="", phone="", verified=False, **_):
-        self.id, self.name, self.email = id, name, email
-        self.city, self.phone, self.verified = city, phone, bool(verified)
+        # **_ ignores columns that this kind of user does not need
+        self.id = id
+        self.name = name
+        self.email = email
+        self.city = city
+        self.phone = phone
+        self.verified = bool(verified)
 
     @property
     @abstractmethod
     def dashboard(self) -> str:
-        """Template shown after login."""
+        """The template of this user's home page."""
 
 
 class Donor(User):
@@ -23,19 +34,17 @@ class Donor(User):
     def __init__(self, blood_group="O+", available=True, last_donation=None,
                  donations=0, **kw):
         super().__init__(**kw)
-        self.blood_group, self.available = blood_group, bool(available)
+        self.blood_group = blood_group
+        self.available = bool(available)
         self.donations = donations or 0
-        self.last_donation = (date.fromisoformat(last_donation)
-                              if isinstance(last_donation, str) and last_donation
-                              else last_donation or None)
-        self.inbox = []
-
-    def update(self, request, message):
-        """Observer interface."""
-        self.inbox.append(message)
+        # The database stores dates as text, so turn it into a real date
+        if isinstance(last_donation, str) and last_donation:
+            last_donation = date.fromisoformat(last_donation)
+        self.last_donation = last_donation or None
 
     @property
     def badge(self):
+        """The reward for the number of donations so far."""
         if self.donations >= 10:
             return "Gold Lifesaver"
         if self.donations >= 5:
@@ -55,15 +64,21 @@ class Admin(User):
     dashboard = "admin.html"
 
 
+# ---------- The factories ----------
+
 class UserFactory(ABC):
     @abstractmethod
     def create(self, **data) -> User:
-        ...
+        """The factory method. Each factory below writes its own version."""
 
     @staticmethod
     def for_role(role) -> "UserFactory":
-        factories = {"donor": DonorFactory, "hospital": HospitalFactory,
-                     "admin": AdminFactory}
+        """Picks the right factory for a role name."""
+        factories = {
+            "donor": DonorFactory,
+            "hospital": HospitalFactory,
+            "admin": AdminFactory,
+        }
         if role not in factories:
             raise ValueError(f"Unknown role: {role}")
         return factories[role]()
@@ -81,5 +96,5 @@ class HospitalFactory(UserFactory):
 
 class AdminFactory(UserFactory):
     def create(self, **data):
-        data["verified"] = True
+        data["verified"] = True  # admins never need to be verified
         return Admin(**data)

@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en">
+{# The frame around every page. A page fills in the blocks below: head, body, content and scripts.
+   "story" is true on the landing page, which has its own look. "entry" is true on the page where you log in or pick a demo account. #}
 {% set story = self.body()|trim == 'story' %}
-{% set entry = request.path == '/' %}
+{% set entry = request.path == '/start' %}
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeLink</title>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=8">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=12">
 {% if not story %}<script>
 try { document.documentElement.dataset.theme = localStorage.theme || "light"; } catch (e) {}
 </script>{% endif %}
@@ -15,21 +17,28 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
 {% from "_parts.html" import icon %}
 <body class="{% block body %}app{% endblock %}{{ '' if (me and not entry) or story else ' public' }}">
 {% if story %}
-  <nav><a class="logo" href="/">Life<b>Link</b></a><a class="btn" href="{{ '/dashboard' if me else '/' }}">Open app</a></nav>
+  <nav><a class="logo" href="/">Life<b>Link</b></a><a class="btn" href="{{ '/dashboard' if me else '/start' }}">Open app</a></nav>
   {{ self.content() }}
 {% else %}
 <a class="skip" href="#main">Skip to content</a>
 {% if me and not entry %}
+{# The menu on the left. Each role gets its own items: (key, address, text, icon). #}
 <aside class="side" id="side">
   <a class="logo" href="/dashboard">{{ icon('drop') }}<span>Life<b>Link</b></span></a>
   <nav aria-label="Main">
-    {% set main = {
-      'donor': [('home','/dashboard','Dashboard','home'),('activity','/activity','Requests','list'),('me','/profile','Profile','user')],
-      'hospital': [('home','/dashboard','Dashboard','home'),('activity','/activity','Requests','list'),('find','/find','Find donors','search')],
-      'admin': [('home','/dashboard','Dashboard','home'),('activity','/activity','Requests','list'),('find','/find','Find donors','search')]}[me.role] %}
-    {% set more = [('guide','/guide','Blood compatibility','book'),('heroes','/heroes','Top donors','trophy')]
-                  + ([] if me.role=='donor' else [('me','/profile','Profile','user')]) + [('story','/story','Our story','play')] %}
-    {% if me.role=='hospital' and me.verified %}{% set main = [main[0], ('new','/new','New request','plus')] + main[1:] %}{% endif %}
+    {% set home = ('home','/dashboard','Dashboard','home') %}{% set guide = ('guide','/guide','Blood compatibility','book') %}
+    {% set top = ('heroes','/heroes','Top donors','trophy') %}{% set profile = ('me','/profile','Profile','user') %}{% set about = ('story','/','Our story','play') %}
+    {% if me.role=='donor' %}
+      {% set main = [home, ('activity','/activity','Requests for me','list'), ('ask','/ask','Ask for blood','plus'), ('eligibility','/eligibility','Can I donate?','heart'), profile] %}
+      {% set more = [guide, top, about] %}
+    {% elif me.role=='hospital' %}
+      {% set main = [home] + ([('new','/new','New request','plus')] if me.verified else []) + [('activity','/activity','My requests','list'), ('find','/find','Find donors','search'), ('reports','/reports','Reports','chart')] %}
+      {% set more = [guide, profile, about] %}
+    {% else %}
+      {% set main = [home, ('hospitals','/hospitals','Hospitals','hospital'), ('activity','/activity','All requests','list'), ('find','/find','Donors','users'), ('reports','/reports','Reports','chart')] %}
+      {% set more = [top, guide, profile, about] %}
+    {% endif %}
+    {# The page sets "tab", and the item with the same key is highlighted #}
     {% for key, url, label, pic in main %}<a href="{{ url }}" {% if tab==key %}class="on" aria-current="page"{% endif %}>{{ icon(pic) }}<span>{{ label }}</span></a>{% endfor %}
     <p class="side-label">More</p>
     {% for key, url, label, pic in more %}<a href="{{ url }}" {% if tab==key %}class="on" aria-current="page"{% endif %}>{{ icon(pic) }}<span>{{ label }}</span></a>{% endfor %}
@@ -37,17 +46,18 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
 </aside>
 {% endif %}
 <div class="page">
+  {# The bar at the top: search, account, dark mode and alerts #}
   {% if not entry %}<header class="topbar">
     {% if me %}
     <button class="iconbtn menu" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="side">{{ icon('menu') }}</button>
     <button class="searchbtn" id="open-search">{{ icon('search') }}<span>Search</span><kbd>Ctrl K</kbd></button>
     {% else %}<a class="logo" href="/">{{ icon('drop') }}<span>Life<b>Link</b></span></a>
-    <nav class="public-nav" aria-label="Main"><a href="/guide">Blood compatibility</a><a href="/story">Our story</a></nav>{% endif %}
+    <nav class="public-nav" aria-label="Main"><a href="/guide">Blood compatibility</a><a href="/eligibility">Can I donate?</a><a href="/">Our story</a></nav>{% endif %}
     <span class="grow"></span>
-    {# TEST MODE: replaces the log in and log out buttons #}
-    <label class="switcher"><span>Account</span>
+    {# TEST MODE: opens a demo account without a password #}
+    <label class="switcher"><span>Demo account</span>
       <select id="account">
-        {% if not me %}<option value="" selected>Choose…</option>{% endif %}
+        {% if not me or me.email not in test_accounts.values()|map(attribute=1) %}<option value="" selected>Choose…</option>{% endif %}
         {% for key, (label, email) in test_accounts.items() %}<option value="{{ key }}" {{ 'selected' if me and me.email==email }}>{{ label }}</option>{% endfor %}
       </select>
     </label>
@@ -55,17 +65,22 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
     {% if me %}<div class="bell">
       <button class="iconbtn" id="bell" aria-label="Alerts" aria-expanded="false" aria-controls="alerts">{{ icon('bell') }}<i id="unread" hidden></i></button>
       <div class="popover" id="alerts" hidden><h2>Alerts</h2><p class="muted">Simulated SMS and email</p><div id="alert-list"></div></div>
-    </div>{% endif %}
+    </div>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost small">Log out</button></form>
+    {% else %}<a class="btn small" href="/login">Log in</a>{% endif %}
   </header>{% endif %}
   <main id="main" class="{{ 'entry' if entry else 'wrap' }}">{{ self.content() }}</main>
 </div>
+{# Short messages, such as "Request posted" #}
 <div class="toasts" id="toasts" role="status">{% for m in get_flashed_messages() %}<div class="toast">{{ m }}</div>{% endfor %}</div>
+{# The search box (Ctrl K). app.js fills in the results. #}
 {% if me and not entry %}<dialog id="search" aria-label="Search">
   <input id="search-input" type="search" placeholder="Type a page, blood group, city or request number" autocomplete="off" aria-label="Search">
   <div id="search-results"></div>
 </dialog>{% endif %}
-<script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=10"></script>
 {% endif %}
+{# Pages are drawn with self.content() above. This only tells Jinja that the block exists. #}
 {% if false %}{% block content %}{% endblock %}{% endif %}
 {% block scripts %}{% endblock %}
 </body>

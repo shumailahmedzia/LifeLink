@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{# A donor asks for blood. The hospital must confirm it before donors are alerted. #}
+{% from "_parts.html" import icon %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=10">{% endblock %}
+{% block content %}
+{% set waiting = asked|selectattr('state','equalto','Pending')|first %}
+<div class="head"><div><h1>Ask for blood</h1><p class="muted">For you or someone close to you. The hospital confirms the need, then matching donors are alerted.</p></div></div>
+<p class="notice"><b>Is someone's life at risk right now?</b> Tell the hospital staff first. LifeLink is not an emergency service.</p>
+<div class="compose">
+{# Only one unconfirmed request at a time, so the form is hidden while one is waiting #}
+{% if waiting %}
+<section class="card"><h2>Waiting for {{ waiting.hospital }}</h2>
+  <p>You asked for {{ waiting.blood_group }} blood. Donors are alerted as soon as the hospital confirms. You can ask again after that, or withdraw this request first.</p>
+  <div class="actions"><a class="btn" href="/request/{{ waiting.id }}">View request</a></div></section>
+{% elif not places %}
+<section class="card"><h2>No hospital can confirm requests yet</h2><p>Please speak to the hospital treating the patient.</p></section>
+{% else %}
+<form method="post" action="/ask" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset><legend>Patient's blood group</legend>
+  <div class="picker">{% for g in groups %}<label><input type="radio" name="blood_group" value="{{ g }}" required><span>{{ g }}</span></label>{% endfor %}</div>
+  <p class="muted hint-line">Not sure? Ask the hospital staff. Do not guess.</p></fieldset>
+  <div class="fields">
+    <label>Hospital treating the patient<select name="hospital" required><option value="">Choose…</option>{% for p in places %}<option value="{{ p.id }}">{{ p.name }}, {{ p.city }}</option>{% endfor %}</select></label>
+    <label>Units (1 to 10)<input type="number" name="units" value="1" min="1" max="10" required></label>
+    <label class="wide">Patient's name<input name="patient" maxlength="80" required autocomplete="off" aria-describedby="patient-note"></label>
+  </div>
+  <p class="muted hint-line" id="patient-note">Only the hospital and LifeLink administrators see this. Donors do not.</p>
+  {% set about = {'Normal':'Donors within 200 km', 'Critical':'Donors within 1,500 km'} %}
+  <fieldset><legend>Urgency</legend>
+  <div class="options">{% for u in urgency %}<label class="option"><input type="radio" name="urgency" value="{{ u }}" {{ 'checked' if loop.first }}><span><b>{{ u }}</b><small>{{ about[u] }}</small></span></label>{% endfor %}</div></fieldset>
+  <div class="actions"><button class="btn">Send to hospital</button><a class="btn ghost" href="/dashboard">Back</a></div>
+</form>
+{% endif %}
+{# Everything this donor has asked for #}
+<aside class="card"><h2>Your requests</h2>
+  {% if asked %}<ul class="people">{% for r in asked %}
+    <li><span class="blood">{{ r.blood_group }}</span><span class="grow"><a class="link" href="/request/{{ r.id }}">{{ r.patient }}</a><small>{{ r.hospital }}</small></span><span class="tag {{ r.state }}">{{ r.state|status }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="empty">You have not asked for blood.</p>{% endif %}
+</aside>
+</div>
+{% endblock %}
