@@ -14,8 +14,8 @@
   <div class="copy">
     <h1>One drop.<br>One life.</h1>
     <p>Follow a drop of blood from a donor to the person who needs it.</p>
-    <div class="actions"><a class="btn" href="/as/donor">Donate</a>
-    <a class="btn ghost" href="/as/hospital">Request blood</a></div>
+    <div class="actions"><a class="btn" href="{{ '/dashboard' if me else '/register?role=donor' }}">Donate</a>
+    <a class="btn ghost" href="{{ '/dashboard' if me else '/register?role=hospital' }}">Request blood</a></div>
   </div>
   <svg class="surface back" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C200 0 400 0 600 60S1000 120 1200 60 1600 0 1800 60 2200 120 2400 60V120H0Z"/></svg>
   <svg class="surface" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C200 0 400 0 600 60S1000 120 1200 60 1600 0 1800 60 2200 120 2400 60V120H0Z"/></svg>
@@ -78,7 +78,7 @@
     </div>
     <a class="btn" href="{{ '/dashboard' if me else '/start' }}">Become part of the story</a>
   </div>
-  <p class="note">Student demo. Always confirm blood compatibility and donor eligibility with medical staff.</p>
+  <p class="note">Student project. Always confirm blood compatibility and donor eligibility with medical staff.</p>
 </section>
 
 <script>const COMPATIBLE = {{ compatible|tojson }};</script>

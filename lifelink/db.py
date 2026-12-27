@@ -1,4 +1,6 @@
-"""A small helper around SQLite, the database. Everything is kept in one file."""
+"""A small helper around SQLite, the database. Everything is kept in one file.
+Online, turso.py takes its place."""
+import os
 import sqlite3
 from contextlib import contextmanager
 
@@ -10,9 +12,10 @@ from contextlib import contextmanager
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE, password TEXT NOT NULL, city TEXT, phone TEXT,
+  email TEXT NOT NULL, password TEXT NOT NULL, city TEXT, phone TEXT,
   blood_group TEXT, available INTEGER DEFAULT 1, last_donation TEXT,
-  donations INTEGER DEFAULT 0, verified INTEGER DEFAULT 0);
+  donations INTEGER DEFAULT 0, verified INTEGER DEFAULT 0,
+  UNIQUE(email, role));
 CREATE TABLE IF NOT EXISTS requests(
   id INTEGER PRIMARY KEY, hospital_id INTEGER NOT NULL, blood_group TEXT NOT NULL,
   city TEXT NOT NULL, urgency TEXT NOT NULL, units INTEGER NOT NULL,
@@ -24,7 +27,8 @@ CREATE TABLE IF NOT EXISTS inbox(
   id INTEGER PRIMARY KEY, user_id INTEGER, channel TEXT, message TEXT, created TEXT,
   request_id INTEGER);
 CREATE TABLE IF NOT EXISTS action_log(
-  id INTEGER PRIMARY KEY, request_id INTEGER, user_id INTEGER, action TEXT, created TEXT);
+  id INTEGER PRIMARY KEY, request_id INTEGER, user_id INTEGER, action TEXT, created TEXT,
+  change TEXT);
 """
 
 # Columns added later. Older database files may not have them.
@@ -32,6 +36,7 @@ NEW_COLUMNS = [
     ("requests", "requester_id", "INTEGER"),
     ("requests", "patient", "TEXT DEFAULT ''"),
     ("inbox", "request_id", "INTEGER"),
+    ("action_log", "change", "TEXT"),
 ]
 
 # Older alerts did not save which request they were about, so work it out from the
@@ -52,20 +57,18 @@ WHERE request_id IS NULL;
 class Database:
     def __init__(self, path):
         self.path = path
-        with self.connect() as con:
-            con.executescript(SCHEMA)
-            self._add_missing_columns(con)
+        self.prepare()
 
-    @staticmethod
-    def _add_missing_columns(con):
-        """Upgrades an older database file without losing its data."""
+    def prepare(self):
+        """Creates the tables, and upgrades an older database without losing its data."""
+        self.run_script(SCHEMA)
         for table, name, kind in NEW_COLUMNS:
-            columns = [row["name"] for row in con.execute(f"PRAGMA table_info({table})")]
+            columns = [row["name"] for row in self.query(f"PRAGMA table_info({table})")]
             if name in columns:
                 continue
-            con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+            self.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
             if table == "inbox":
-                con.executescript(LINK_OLD_ALERTS)
+                self.run_script(LINK_OLD_ALERTS)
 
     @contextmanager
     def connect(self):
@@ -81,6 +84,11 @@ class Database:
     # The ? marks in the SQL are filled from args. This keeps the app safe
     # from SQL injection, so never put user input into the SQL text itself.
 
+    def run_script(self, script):
+        """Runs several commands that need no values."""
+        with self.connect() as con:
+            con.executescript(script)
+
     def query(self, sql, args=()):
         """Runs a SELECT and returns every row."""
         with self.connect() as con:
@@ -95,3 +103,19 @@ class Database:
         """Runs an INSERT or UPDATE. After an INSERT it returns the new row's id."""
         with self.connect() as con:
             return con.execute(sql, args).lastrowid
+
+    def change(self, sql, args=()):
+        """Runs an UPDATE and returns how many rows it changed."""
+        with self.connect() as con:
+            return con.execute(sql, args).rowcount
+
+
+def open_database(path="lifelink.db"):
+    """The online database when its address is set (see README), otherwise the file."""
+    url = os.environ.get("TURSO_DATABASE_URL")
+    if url:
+        from .turso import TursoDatabase
+        return TursoDatabase(url, os.environ.get("TURSO_AUTH_TOKEN", ""))
+    if os.environ.get("VERCEL"):
+        raise RuntimeError("Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel")
+    return Database(path)

@@ -30,9 +30,9 @@ document.querySelectorAll(".toast").forEach(fade);
 
 // ---------- Header and forms ----------
 
-// Test mode: switch between demo accounts
+// Someone with several accounts: choosing a role opens it
 $("account")?.addEventListener("change", event => {
-  if (event.target.value) location.href = "/as/" + event.target.value;
+  event.target.form.submit();
 });
 
 // Forms with data-confirm ask "are you sure?" first

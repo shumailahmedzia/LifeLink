@@ -57,12 +57,20 @@ class RequestManager:
         row = self.db.one("SELECT * FROM requests WHERE id=?", (request_id,))
         if row is None:
             raise InvalidAction("Request not found")
-        return BloodRequest(**dict(row))
+        request = BloodRequest(**dict(row))
+        request.loaded = (request.state, request.donor_id)  # see _save
+        return request
 
     def _save(self, request):
-        """Stores the new state, and the donor if there is one."""
-        self.db.execute("UPDATE requests SET state=?, donor_id=? WHERE id=?",
-                        (request.state, request.donor_id, request.id))
+        """Stores the new state, and the donor if there is one. Only works when the
+        request is still as it was loaded. Online, several copies of the site can run
+        at once, and the lock only guards one of them."""
+        changed = self.db.change(
+            "UPDATE requests SET state=?, donor_id=? WHERE id=? AND state=? AND donor_id IS ?",
+            (request.state, request.donor_id, request.id, *request.loaded))
+        if not changed:
+            raise InvalidAction("Someone else just changed this request. Please try again.")
+        request.loaded = (request.state, request.donor_id)
 
     # ---------- Sending messages ----------
 
@@ -257,11 +265,12 @@ class RequestManager:
             if old_state == "Pending" and self._has_pending(request.requester_id):
                 raise InvalidAction("There is already a newer request waiting for a hospital")
             people = self._people(request)  # includes the donor who may now drop out
+            helper_id = request.donor_id
+            request.restore(old_state, old_donor_id)
+            self._save(request)
             if change["after"] == "Fulfilled":
                 # Take the donation off the donor's record again
                 self.db.execute("UPDATE users SET donations=donations-1, last_donation=? "
-                                "WHERE id=?", (change["last_donation"], request.donor_id))
-            request.restore(old_state, old_donor_id)
-            self._save(request)
+                                "WHERE id=?", (change["last_donation"], helper_id))
             self._send(people, "The last action was undone. " + request.status_message(),
                        request)

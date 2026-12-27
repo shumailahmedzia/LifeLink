@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{# The way into the app: log in, sign up, or open a demo account without a password. #}
+{# The way into the app: log in or sign up. #}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=27">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
@@ -15,11 +15,6 @@
     <h2>Welcome</h2>
     <a href="/login">{{ icon('user') }}<span><b>Log in</b><small>I already have an account</small></span>{{ icon('arrow') }}</a>
     <a href="/register">{{ icon('plus') }}<span><b>Create an account</b><small>For donors and hospitals</small></span>{{ icon('arrow') }}</a>
-    <h3>Or try a demo account</h3>
-    <a href="/as/hospital">{{ icon('hospital') }}<span><b>Hospital</b><small>I need blood for a patient</small></span>{{ icon('arrow') }}</a>
-    <a href="/as/donor">{{ icon('drop') }}<span><b>Donor</b><small>I want to give blood</small></span>{{ icon('arrow') }}</a>
-    <a href="/as/admin">{{ icon('shield') }}<span><b>Administrator</b><small>I check hospitals and requests</small></span>{{ icon('arrow') }}</a>
-    <p class="muted">Test environment. Demo accounts open without a password. All data is made up, and the hospitals named here do not use LifeLink.</p>
   </div>
 </section>
 {% endblock %}

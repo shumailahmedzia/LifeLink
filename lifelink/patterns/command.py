@@ -6,6 +6,7 @@ action is now an object, the app can log it and undo it later.
 
     app.py (client) -> CommandHistory (invoker) -> command -> RequestManager (receiver)
 """
+import json
 import threading
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
@@ -106,47 +107,60 @@ class CancelRequest(UndoableCommand):
         self.change = self.manager.cancel(self.request_id, self.user)
 
 
+# The log stores the label, and an undo uses it to find the command again
+UNDOABLE = {c.label: c for c in (AcceptRequest, FulfilRequest, CancelRequest)}
+
+
 # ---------- The invoker ----------
 
 class CommandHistory:
     """Runs commands one at a time, logs them and can undo the last one."""
 
-    def __init__(self, db):
+    def __init__(self, db, manager):
         self.db = db
-        self.last = {}  # request id -> (its last command, when it ran)
+        self.manager = manager
         self.lock = threading.Lock()
 
     def run(self, command):
-        """Runs a command. If it is refused, nothing is logged or remembered."""
+        """Runs a command. If it is refused, nothing is logged."""
         with self.lock:
             result = command.execute()
-            self.last[command.request_id] = (command, datetime.now())
-            self._log(command, command.label)
+            change = json.dumps(command.change) if command.can_undo else None
+            self._log(command, command.label, change)
             return result
 
     def can_undo(self, user, request_id):
         """Only your own action, only the latest one, and only for a short time."""
-        if request_id not in self.last:
-            return False
-        command, ran_at = self.last[request_id]
-        in_time = datetime.now() - ran_at < timedelta(minutes=UNDO_MINUTES)
-        return command.can_undo and command.user.id == user.id and in_time
+        return self._last_command(user, request_id) is not None
+
+    def _last_command(self, user, request_id):
+        """The command that this user may undo now, built again from the log."""
+        row = self.db.one("SELECT * FROM action_log WHERE request_id=? ORDER BY id DESC LIMIT 1",
+                          (request_id,))
+        if not row or not row["change"] or row["user_id"] != user.id:
+            return None
+        ran_at = datetime.fromisoformat(row["created"])
+        if datetime.now() - ran_at >= timedelta(minutes=UNDO_MINUTES):
+            return None
+        command = UNDOABLE[row["action"]](self.manager, user, request_id)
+        command.change = json.loads(row["change"])
+        return command
 
     def undo(self, user, request_id):
         """Takes back the user's last action on this request."""
         with self.lock:
-            if not self.can_undo(user, request_id):
+            command = self._last_command(user, request_id)
+            if not command:
                 raise InvalidAction("There is nothing you can undo on this request")
-            command, ran_at = self.last[request_id]
             command.undo()
-            del self.last[request_id]
             self._log(command, "Undone: " + command.label)
 
-    def _log(self, command, action):
+    def _log(self, command, action, change=None):
+        """change is what an undo needs to know. It is empty when there is no undo."""
         self.db.execute(
-            "INSERT INTO action_log(request_id,user_id,action,created) VALUES(?,?,?,?)",
+            "INSERT INTO action_log(request_id,user_id,action,created,change) VALUES(?,?,?,?,?)",
             (command.request_id, command.user.id, action,
-             datetime.now().isoformat(timespec="minutes")))
+             datetime.now().isoformat(timespec="seconds"), change))
 
     def log_for(self, request_id):
         """Everything that was done to a request, oldest first."""

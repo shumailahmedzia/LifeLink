@@ -1,47 +1,46 @@
-"""Fills an empty database with fictional demo accounts."""
+"""Creates your own accounts: an admin, a hospital and a donor with one login.
+
+Run it once on a new database: python seed.py
+It asks for everything, so no password or key is ever written in the code.
+"""
+import os
+from getpass import getpass
+
 from werkzeug.security import generate_password_hash
 
-from lifelink.sample_names import DONOR_NAMES, HOSPITAL_NAMES, update_sample_names
-
-DEMO_PASSWORD = "demo123"  # for the local demo only
-
-# (blood group, city) of the ten sample donors
-SAMPLE_DONORS = [
-    ("A+", "Karachi"),
-    ("B+", "Karachi"),
-    ("O+", "Karachi"),
-    ("AB+", "Hyderabad"),
-    ("A-", "Lahore"),
-    ("B-", "Islamabad"),
-    ("O-", "Peshawar"),
-    ("O+", "Quetta"),
-    ("B+", "Multan"),
-    ("A+", "Faisalabad"),
-]
+from lifelink.constants import BLOOD_GROUPS, CITIES
+from lifelink.db import open_database
 
 
-def seed(db):
-    # Add nothing if the database already has users
-    if db.one("SELECT 1 FROM users"):
-        update_sample_names(db)
-        return
-
+def add_owner(db, email, password, name, hospital, city, blood_group):
+    """Adds the three accounts. They share the email and the password."""
+    if db.one("SELECT 1 FROM users WHERE email=?", (email,)):
+        raise ValueError("That email is already registered.")
     # Passwords are never stored as plain text, only as a hash
-    password = generate_password_hash(DEMO_PASSWORD)
-
-    def add(role, name, email, city, group=None, verified=0, donations=0):
+    password = generate_password_hash(password)
+    for role, shown, group in (("admin", name, None), ("hospital", hospital, None),
+                               ("donor", name, blood_group)):
         db.execute("INSERT INTO users(role,name,email,password,city,phone,blood_group,"
-                   "verified,donations) VALUES(?,?,?,?,?,?,?,?,?)",
-                   (role, name, email, password, city, "0300-0000000", group,
-                    verified, donations))
+                   "verified) VALUES(?,?,?,?,?,'',?,?)",
+                   (role, shown, email, password, city, group, int(role != "donor")))
 
-    # The accounts in the "Account" menu
-    add("admin", "Admin", "admin@demo.test", "Karachi", verified=1)
-    add("hospital", HOSPITAL_NAMES["hospital@demo.test"], "hospital@demo.test", "Karachi", verified=1)
-    add("hospital", HOSPITAL_NAMES["clinic@demo.test"], "clinic@demo.test", "Lahore")  # not verified
-    add("donor", "Demo Donor", "donor@demo.test", "Karachi", "O-", donations=5)
 
-    # More donors, so there is someone to match with
-    for number, (group, city) in enumerate(SAMPLE_DONORS, start=1):
-        add("donor", DONOR_NAMES[number - 1], f"donor{number}@demo.test", city, group,
-            donations=number % 4)
+if __name__ == "__main__":
+    url = input("Turso database URL (or press Enter for the database on this computer): ").strip()
+    if url:
+        os.environ["TURSO_DATABASE_URL"] = url
+        os.environ["TURSO_AUTH_TOKEN"] = getpass("Turso token (stays hidden while you paste): ")
+    else:
+        os.environ.pop("TURSO_DATABASE_URL", None)
+    db = open_database()
+    email = input("Email: ").strip().lower()
+    password = getpass("Password (at least 6 characters): ")
+    name = input("Your name: ").strip()
+    hospital = input("Hospital name: ").strip()
+    city = input("City: ").strip().title()
+    group = input("Blood group: ").strip().upper()
+    if ("@" not in email or len(password) < 6 or not name or not hospital
+            or city not in CITIES or group not in BLOOD_GROUPS):
+        raise SystemExit("Something is missing or wrong. Nothing was saved.")
+    add_owner(db, email, password, name, hospital, city, group)
+    print("Done. Log in with this email to use all three accounts.")
