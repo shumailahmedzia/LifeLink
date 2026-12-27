@@ -43,7 +43,7 @@ Delete lifelink.db to reset the demo data.
 - Donors can ask for blood too: the hospital treating the patient confirms, then donors are alerted
 - Donor search with a blood wheel and city filter
 - Live preview of who will be alerted before a request is posted (`/api/preview`)
-- Alert bell (click an alert to open its request), quick search (Ctrl+K), dark mode, activity filters and CSV export
+- Notification bar at the top with the newest alert (click an alert to open its request), quick search (Ctrl+K), dark mode, activity filters and CSV export
 - Donor leaderboard, compatibility chart, "Can I donate?" check (donors only) and printable donor certificate
 - Sample data (fictional) is added once, the first time `python app.py` runs
 
@@ -51,7 +51,7 @@ Delete lifelink.db to reset the demo data.
     app.py              routes
     lifelink/patterns/  the design patterns
     lifelink/manager.py business logic
-    lifelink/insights.py figures for dashboards, map and leaderboard
+    lifelink/insights.py figures for dashboards and leaderboard
     templates/, static/ interface and parallax
     docs/               report and UML diagrams
     tests/              automated tests

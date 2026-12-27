@@ -12,7 +12,8 @@
 {# Three short steps for first-time users. Hidden for good once closed. #}
 {% macro how(key, steps) %}
 <section class="how" data-how="{{ key }}" aria-label="How it works"><ol>
-{% for title, text in steps %}<li><i>{{ loop.index }}</i><div><b>{{ title }}</b><small>{{ text }}</small></div></li>{% endfor %}
+<li class="how-title">How it works</li>
+{% for title, text in steps %}<li><i></i><div><b>{{ title }}</b><small>{{ text }}</small></div></li>{% endfor %}
 </ol><button type="button" class="how-close" aria-label="Hide these steps">×</button></section>
 {% endmacro %}
 
@@ -71,9 +72,8 @@
   <div class="chart" data-chart tabindex="0" role="group" aria-label="Requests posted per day. Use the left and right arrow keys to read each day.">
     <div class="axis" aria-hidden="true"><span>{{ top }}</span><span>{{ top // 2 }}</span><span>0</span></div>
     <div class="plot">
-      {% set ns = namespace(labelled=false) %}
       {% for t in trend %}<div class="slot" data-count="{{ t.count }}" data-label="{{ t.label }}">
-        {% if t.count %}<i style="height:{{ (100 * t.count / top)|round(1) }}%">{% if t.count==most and not ns.labelled %}{% set ns.labelled = true %}<em>{{ t.count }}</em>{% endif %}</i>{% endif %}
+        {% if t.count %}<i style="height:{{ (100 * t.count / top)|round(1) }}%"></i>{% endif %}
       </div>{% endfor %}
     </div>
     <div class="days" aria-hidden="true"><span>{{ trend[0].label }}</span><span>{{ trend[trend|length // 2].label }}</span><span>Today</span></div>

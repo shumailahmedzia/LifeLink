@@ -1,31 +1,29 @@
 {% extends "base.html" %}
 {# Who can give blood to whom. guide.js answers the questions and highlights the table. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=26">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
-<div class="head"><div><h1>Blood compatibility</h1><p class="muted">Choose a blood group to see who it can help.</p></div></div>
+<div class="head"><div><h1>Blood compatibility</h1><p class="muted">Pick a donor to see who they can give to, or a patient to see who they can receive from.</p></div></div>
 
-<div class="cols"><section class="card explorer">
-  <div class="head"><h2>Compatibility</h2>
-    <div class="toggle" role="group" aria-label="Direction">
-      <button type="button" data-mode="give" aria-pressed="true">Donate to</button><button type="button" data-mode="get" aria-pressed="false">Receive from</button>
-    </div></div>
-  <div class="groups" role="group" aria-label="Blood group">{% for g in groups %}<button type="button" data-pick="{{ g }}" aria-pressed="false">{{ g }}</button>{% endfor %}</div>
-  <p class="answer" id="answer" aria-live="polite"></p>
-    <div class="table-box"><table class="matrix">
-    <caption>Red cell compatibility. Rows are patients, columns are donors.</caption>
-    <thead><tr><th scope="col">Patient</th>{% for g in groups %}<th scope="col">{{ g }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for p in groups %}<tr><th scope="row">{{ p }}</th>{% for d in groups %}{% set ok = d in compatible[p] %}<td data-p="{{ p }}" data-d="{{ d }}" class="{{ 'yes' if ok }}">{% if ok %}{{ icon('check') }}<span class="sr">Yes</span>{% else %}<span aria-hidden="true">·</span><span class="sr">No</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+{# The names in the table are the buttons, so each answer is shown in one place only #}
+{% macro pick(side, group) %}<button type="button" data-side="{{ side }}" data-group="{{ group }}" aria-pressed="false" aria-label="{{ side|capitalize }} {{ group }}">{{ group }}</button>{% endmacro %}
+<section class="card">
+  <div class="table-box"><table class="matrix">
+    <caption class="sr">Red cell compatibility. Rows are patients, columns are donors.</caption>
+    <thead><tr><th scope="col" rowspan="2">Patient</th><th scope="colgroup" colspan="{{ groups|length }}">Donor</th></tr>
+    <tr>{% for g in groups %}<th scope="col">{{ pick('donor', g) }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for p in groups %}<tr><th scope="row">{{ pick('patient', p) }}</th>{% for d in groups %}{% set ok = d in compatible[p] %}<td data-patient="{{ p }}" data-donor="{{ d }}" class="{{ 'yes' if ok }}">{% if ok %}{{ icon('check') }}<span class="sr">Yes</span>{% else %}<span aria-hidden="true">·</span><span class="sr">No</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table></div>
+  {# The highlight in words, for screen readers #}
+  <p class="sr" id="answer" aria-live="polite"></p>
 </section>
 
 <section class="card"><h2>Easy to remember</h2>
-  <ul class="facts"><li>{{ icon('heart') }}<div><b>O- can give to everyone</b><small>It is used in emergencies when the patient's group is unknown.</small></div></li>
+  <ul class="facts across"><li>{{ icon('heart') }}<div><b>O- can give to everyone</b><small>It is used in emergencies when the patient's group is unknown.</small></div></li>
   <li>{{ icon('users') }}<div><b>AB+ can receive from everyone</b><small>Any red cells are compatible.</small></div></li>
   <li>{{ icon('drop') }}<div><b>Negative can give to positive</b><small>Positive blood cannot go to a negative patient.</small></div></li></ul>
   <p class="muted">This is about red cells. Medical staff always test before a transfusion.</p></section>
-</div>
 {# Hands the data from Python to guide.js #}
-<script>const GUIDE = {compatible: {{ compatible|tojson }}, mode: {{ ('get' if me and me.role=='hospital' else 'give')|tojson }}, mine: {{ (me.blood_group if me and me.role=='donor' else 'O-')|tojson }}};</script>
+<script>const GUIDE = {groups: {{ groups|tojson }}, side: {{ ('patient' if me and me.role=='hospital' else 'donor')|tojson }}, mine: {{ (me.blood_group if me and me.role=='donor' else 'O-')|tojson }}};</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=9"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=11"></script>{% endblock %}

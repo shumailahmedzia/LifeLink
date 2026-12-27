@@ -1,81 +1,43 @@
 /* Guide */
-.toggle {
-  display: flex;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--tint);
-}
-
-.toggle button {
-  border: 0;
-  background: none;
-  padding: 8px 18px;
-  border-radius: 9px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.toggle [aria-pressed=true] {
-  background: var(--red);
-  color: #fff;
-}
-
-.explorer>.head { margin-bottom: 4px; }
-
-.groups {
-  display: grid;
-  grid-template-columns: repeat(8,1fr);
-  gap: 10px;
-  margin: 18px 0;
-}
-
-.groups button {
-  padding: 10px 0;
-  border: 1px solid var(--field);
-  border-radius: 10px;
-  background: var(--surface);
-  font: 700 1.1rem var(--display);
-  cursor: pointer;
-}
-
-.groups button:hover { background: var(--tint); }
-
-.groups [aria-pressed=true],
-.groups [aria-pressed=true]:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
-}
-
-.answer {
-  margin: 18px 0;
-  font-size: 1.15rem;
-}
-
-.matrix { text-align: center; }
-
-.matrix caption {
-  text-align: left;
-  color: var(--muted);
-  padding-bottom: 8px;
+.matrix {
+  table-layout: fixed;  /* every blood group gets a column of the same width */
 }
 
 .matrix th,
 .matrix td {
   text-align: center;
-  padding: 9px 6px;
+  padding: 5px;
 }
 
-.matrix td { color: var(--muted); }
+.matrix thead th { border: 0; }
+.matrix thead [rowspan] { vertical-align: bottom; padding-bottom: 16px; }
+.matrix td { color: var(--field); }
+.matrix .yes { color: var(--accent); }
 
-.matrix .yes {
-  background: var(--good-bg);
-  color: var(--good);
+/* The names are buttons: a donor along the top or a patient down the side */
+.matrix button {
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--bag-small);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 1rem var(--display);
+  cursor: pointer;
 }
 
+.matrix button:hover {
+  background: var(--tint);
+  border-color: var(--field);
+}
+
+.matrix [aria-pressed=true],
+.matrix [aria-pressed=true]:hover,
 .matrix .hit {
-  outline: 2px solid var(--accent);
-  outline-offset: -3px;
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-red);
 }
 
 #check fieldset {
@@ -112,7 +74,7 @@
   min-width: 76px;
   padding: 8px 0;
   border: 1px solid var(--field);
-  border-radius: 8px;
+  border-radius: var(--bag-small);
   text-align: center;
   font-weight: 600;
   cursor: pointer;
@@ -121,14 +83,14 @@
 .yesno span:hover { background: var(--bg); }
 
 .yesno :checked+span {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
 }
 
 .yesno :focus-visible+span {
-  outline: 3px solid var(--info);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .facts {
@@ -145,6 +107,19 @@
 }
 
 .facts li:first-child { border: 0; }
+
+/* Next to a taller box, the note goes to the bottom */
+.fill>.facts+.muted { margin-top: auto; }
+
+@media(min-width:761px) {
+  .facts.across {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 0 32px;
+  }
+
+  .facts.across li { border: 0; }
+}
 .facts small { display: block; }
 
 .facts .icon {
@@ -163,7 +138,7 @@
 #verdict {
   margin-top: 18px;
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: var(--bag-small);
   background: var(--low-bg);
   border: 1px solid var(--low);
 }
@@ -179,13 +154,13 @@
 }
 
 /* Donor leaderboard */
-.ranks .place { font: 700 1.3rem var(--display); }
+.ranks .place { font: 400 1.3rem var(--display); }
 .ranks .mine td { background: var(--tint); }
 
-.ranks td:first-child,
-.ranks th:first-child {
-  padding-left: 12px;
-}
+/* The rows reach both edges of the box, so the colour of your own row fills all of it */
+.table-box:has(.ranks) { margin: 0 calc(-1*var(--pad)); }
+.ranks :is(th,td):first-child { padding-left: var(--pad); }
+.ranks :is(th,td):last-child { padding-right: var(--pad); }
 
 .meter {
   display: inline-block;
@@ -249,11 +224,11 @@
 
 .tiers small { display: block; }
 
-@media(max-width:900px) {
-  .groups { grid-template-columns: repeat(4,1fr); }
-}
-
 @media(max-width:520px) {
+  .matrix :is(th,td) { padding-inline: 1px; }
+  .matrix button { font-size: .72rem; }
+  .matrix thead [rowspan] { width: 50px; font-size: .74rem; }
+
   .meter,
   .ranks tr>:nth-child(4) {
     display: none;

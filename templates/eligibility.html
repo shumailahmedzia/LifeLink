@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# "Can I donate?" The answers are checked by eligibility.js and never leave the browser. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=26">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
 <div class="head"><div><h1>Can I donate?</h1><p class="muted">Five quick questions. Your answers are not saved.</p></div></div>
@@ -14,7 +14,7 @@
   </form>
   <div id="verdict" role="status" hidden></div>
 </section>
-<section class="card"><h2>Before you go</h2>
+<section class="card fill"><h2>Before you go</h2>
   <ul class="facts"><li>{{ icon('user') }}<div><b>Bring a photo ID</b><small>The hospital will ask for it.</small></div></li>
   <li>{{ icon('drop') }}<div><b>Eat and drink first</b><small>A normal meal and plenty of water.</small></div></li>
   <li>{{ icon('clock') }}<div><b>Wait {{ gap }} days between donations</b><small>{{ 'You have %d to go.'|format(wait) if wait else 'LifeLink counts this for you.' }}</small></div></li></ul>

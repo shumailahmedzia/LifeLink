@@ -1,0 +1,17 @@
+/* The two typefaces. They are stored here, so the site works without internet. */
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url(../fonts/dela-gothic-one.woff2) format("woff2");
+  /* The font itself places letters too low. These values centre capitals and numbers. */
+  ascent-override: 109%;
+  descent-override: 36%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url(../fonts/schibsted-grotesk.woff2) format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}

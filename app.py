@@ -154,19 +154,14 @@ def create_app(db_path="lifelink.db", sample=False):
     def home():
         """The landing page: our story."""
         donors = manager.donors()
-        # City -> number of available donors, for the dots on the map
-        dots = {}
-        for donor in donors:
-            if donor.available:
-                dots[donor.city] = dots.get(donor.city, 0) + 1
 
         def count(state):
             return db.one("SELECT COUNT(*) c FROM requests WHERE state=?", (state,))["c"]
 
-        stats = dict(donors=len(donors), saved=count("Fulfilled"), open=count("Open"))
+        stats = dict(donors=len(donors), saved=count("Fulfilled"), open=count("Open"),
+                     ready=sum(1 for donor in donors if donor.available))
         latest = db.one(f"SELECT state FROM requests WHERE {POSTED} ORDER BY id DESC LIMIT 1")
-        return render_template("index.html", stats=stats, dots=dots,
-                               coords=CITIES, compatible=COMPATIBLE,
+        return render_template("index.html", stats=stats, compatible=COMPATIBLE,
                                latest=latest["state"] if latest else "None yet")
 
     # ---------- Sign up, log in and log out ----------
@@ -254,8 +249,9 @@ def create_app(db_path="lifelink.db", sample=False):
 
     def inbox_for(user):
         """The user's six newest alerts."""
-        return db.query("SELECT * FROM inbox WHERE user_id=? ORDER BY id DESC LIMIT 6",
-                        (user.id,))
+        # Every alert is saved twice, as an SMS and as an email. Show it once.
+        return db.query("SELECT * FROM inbox WHERE user_id=? AND channel LIKE 'SMS%' "
+                        "ORDER BY id DESC LIMIT 6", (user.id,))
 
     def days_to_wait(donor):
         """Days until this donor may donate again. 0 means they can donate now."""
@@ -468,9 +464,8 @@ def create_app(db_path="lifelink.db", sample=False):
     @app.route("/api/live")
     @login_required()
     def live(user):
-        """The header asks for this every 15 seconds, for the alert bell and search."""
-        inbox = [dict(id=m["id"], channel=m["channel"], message=m["message"],
-                      when=when(m["created"]))
+        """The header asks for this every 15 seconds, for the alerts and search."""
+        inbox = [dict(id=m["id"], message=m["message"], when=when(m["created"]))
                  for m in inbox_for(user)]
         visible = asked_by(user) + requests_for(user)
         found = [dict(id=r["id"], group=r["blood_group"], city=r["city"],

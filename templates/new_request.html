@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# The hospital's request form. request.js shows who would be alerted. #}
 {% from "_parts.html" import icon %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=25">{% endblock %}
 {% block content %}
 <div class="head"><div><h1>New blood request</h1><p class="muted">Eligible donors are notified when you submit.</p></div></div>
 {% if not me.verified %}<p class="notice">An admin must verify your hospital before you can post requests. You can still try the preview.</p>{% endif %}

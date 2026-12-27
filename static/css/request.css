@@ -2,15 +2,22 @@
 
 .compose {
   display: grid;
-  grid-template-columns: minmax(0,1fr) 360px;
+  grid-template-columns: minmax(0,1fr) var(--quarter);
   gap: 20px;
-  align-items: start;
 }
+
+/* The buttons sit at the bottom, also when the box next to the form is taller */
+.compose>form {
+  display: flex;
+  flex-direction: column;
+}
+
+.compose>form>.actions { margin-top: auto; }
 
 .fields {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 18px;
+  gap: 16px;
   margin-bottom: 22px;
 }
 
@@ -45,14 +52,14 @@
   display: block;
   height: 100%;
   border: 1px solid var(--field);
-  border-radius: 10px;
+  border-radius: var(--bag-small);
   transition: background .15s;
 }
 
 .picker span {
   text-align: center;
   padding: 12px 4px;
-  font: 700 1.15rem var(--display);
+  font: 400 1.15rem var(--display);
 }
 
 .picker input:hover+span,
@@ -68,14 +75,14 @@
 
 .picker input:focus-visible+span,
 .option input:focus-visible+span {
-  outline: 3px solid var(--info);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .options {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 10px;
+  gap: 16px;
 }
 
 .options.three { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -122,8 +129,11 @@
 }
 
 .stepper button {
-  flex: 0 0 46px;
-  border-radius: 10px;
+  flex: 0 0 var(--control);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--bag-small);
   border: 1px solid var(--field);
   background: var(--surface);
   color: var(--ink);
@@ -144,11 +154,6 @@
 
 .stepper input::-webkit-inner-spin-button { appearance: none; }
 
-.preview {
-  position: sticky;
-  top: 84px;
-}
-
 #result {
   padding-top: 16px;
   transition: opacity .15s;
@@ -168,7 +173,7 @@
 .advice {
   margin-top: 10px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--bag-small);
   background: var(--low-bg);
 }
 
@@ -188,7 +193,7 @@
   border-top: 1px solid var(--line);
 }
 
-.people .blood { min-width: 38px; }
+.people .blood { min-width: 48px; }
 .people small { display: block; }
 .more { font-size: .9rem; }
 
@@ -218,8 +223,6 @@
     grid-template-columns: minmax(0,1fr);
     gap: 0;
   }
-
-  .preview { position: static; }
 }
 
 @media(max-width:700px) {

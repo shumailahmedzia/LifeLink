@@ -8,9 +8,13 @@
 }
 
 .chips button {
-  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 14px;
   border: 1px solid var(--field);
-  border-radius: 9px;
+  border-radius: var(--bag-small);
   background: var(--surface);
   cursor: pointer;
 }
@@ -18,8 +22,7 @@
 .chips button:hover { background: var(--tint); }
 
 .chips b {
-  margin-left: 4px;
-  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
 }
 
 .chips [aria-pressed=true] {
@@ -58,6 +61,17 @@
 .requests .c-group { white-space: nowrap; }
 .requests tbody tr:hover { background: var(--tint); }
 
+/* The rows reach both edges of the box, so the colour fills all of it */
+@media(min-width:761px) {
+  .requests {
+    width: calc(100% + 2*var(--pad));
+    margin-inline: calc(-1*var(--pad));
+  }
+
+  .requests :is(th,td):first-child { padding-left: var(--pad); }
+  .requests :is(th,td):last-child { padding-right: var(--pad); }
+}
+
 .nothing {
   padding: 36px 0;
   text-align: center;
@@ -71,6 +85,12 @@
 
 .nothing h3 { margin: 8px 0 2px; }
 .nothing .btn { margin-top: 16px; }
+
+@media(min-width:761px) and (max-width:1180px) {
+  .requests [data-label=Posted] { width: 118px; }
+  .c-act .actions { flex-direction: column; }
+  .c-act .btn { width: 100%; }
+}
 
 @media(max-width:760px) {
   .requests,
@@ -88,7 +108,7 @@
     margin-top: 12px;
     border: 1px solid var(--line);
     border-left: 5px solid var(--red);
-    border-radius: 12px;
+    border-radius: var(--bag-small);
   }
 
   .requests td {

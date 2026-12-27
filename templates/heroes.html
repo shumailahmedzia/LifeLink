@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {# The donor leaderboard #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=26">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
 {% set active = board|selectattr('donations')|list %}
 <div class="head"><div><h1>Top donors</h1><p class="muted">{% if active %}{{ totals.donations }} donation{{ '' if totals.donations==1 else 's' }} from {{ active|length }} donor{{ '' if active|length==1 else 's' }}.{% else %}No donations recorded yet.{% endif %}</p></div>
 {% if me.role=='donor' %}<a class="btn ghost" href="/profile">View profile</a>{% endif %}</div>
-<div class="cols">
+<div class="cols long">
 <section class="card"><h2>All donors</h2>
   {% if board %}{% set most = board[0].donations or 1 %}
   <div class="table-box"><table class="ranks">

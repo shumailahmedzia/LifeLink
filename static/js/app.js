@@ -49,6 +49,21 @@ $("theme")?.addEventListener("click", () => {
   try { localStorage.theme = root.dataset.theme; } catch (error) {}
 });
 
+// The bar at the top hides on the way down and comes back after a little scrolling up
+const topBar = document.querySelector(".topbar");
+if (topBar) {
+  const listOpen = () => $("alerts") && !$("alerts").hidden;  // the alerts hang under the bar
+  const hideBar = away => document.body.classList.toggle("bar-away", away && !listOpen());
+  let last = scrollY;
+  addEventListener("scroll", () => {
+    const nearTop = scrollY <= topBar.offsetHeight;
+    if (!nearTop && Math.abs(scrollY - last) < 8) return;  // ignore tiny movements
+    hideBar(!nearTop && scrollY > last);
+    last = scrollY;
+  }, {passive: true});
+  topBar.addEventListener("focusin", () => hideBar(false));  // reached with the Tab key
+}
+
 // ---------- Only for pages with an account: menu, alerts and search ----------
 
 if ($("bell")) {
@@ -76,12 +91,15 @@ if ($("bell")) {
     try { return +localStorage[seenKey()] || 0; } catch (error) { return newest; }
   }
 
-  // The red number on the bell
+  // The notification bar: the newest alert in words, and how many are new
   function showUnread() {
     const unread = live.inbox.filter(message => message.id > lastSeen()).length;
+    const text = unread ? live.inbox[0].message : "No new alerts";
+    $("latest").textContent = text;
     $("unread").hidden = unread === 0;
     $("unread").textContent = unread;
-    bell.setAttribute("aria-label", unread ? `Alerts, ${unread} new` : "Alerts");
+    bell.classList.toggle("new", unread > 0);
+    bell.setAttribute("aria-label", unread ? `Alerts, ${unread} new. ${text}` : text);
   }
 
   // The server knows which request an alert is about, and opens it
@@ -90,7 +108,7 @@ if ($("bell")) {
   function alertRow(message) {
     const row = make("a", "alert");
     row.href = alertUrl(message);
-    row.append(make("small", "", `${message.channel} · ${message.when}`),
+    row.append(make("small", "", message.when),
                make("p", "", message.message));
     return row;
   }
@@ -104,7 +122,9 @@ if ($("bell")) {
       return;  // no connection: try again at the next check
     }
     const top = live.inbox[0]?.id || 0;
-    if (!first && top > newest) toast(live.inbox[0].message, alertUrl(live.inbox[0]));
+    // The bar shows a new alert. Only when its text is out of sight, a message pops up too.
+    const barHidden = document.body.classList.contains("bar-away") || !$("latest").offsetParent;
+    if (!first && top > newest && barHidden) toast(live.inbox[0].message, alertUrl(live.inbox[0]));
     newest = top;
     first = false;
     showUnread();
@@ -129,7 +149,7 @@ if ($("bell")) {
 
   // A click anywhere else closes what is open
   document.addEventListener("click", event => {
-    if (!event.target.closest(".bell")) togglePanel(false);
+    if (!event.target.closest("#bell,#alerts")) togglePanel(false);
     if (!event.target.closest("#side,#menu")) toggleMenu(false);
   });
   document.addEventListener("keydown", event => {
