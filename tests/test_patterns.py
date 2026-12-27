@@ -7,19 +7,20 @@ import unittest
 from datetime import date
 from unittest import mock
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.dirname(HERE), HERE]
 
 from app import create_app
 from lifelink.constants import COMPATIBLE
 from lifelink.db import Database
-from lifelink.insights import Insights, load_sample_activity
+from lifelink.insights import Insights
 from lifelink.models import BloodRequest
 from lifelink.patterns.chain import eligibility_chain
 from lifelink.patterns.factory import Donor, Hospital, UserFactory
 from lifelink.patterns.state import InvalidAction
-from lifelink.sample_names import DONOR_NAMES, HOSPITAL_NAMES, HOSPITALS
-from seed import seed
 from lifelink.patterns.strategy import ByCity, ByUrgency
+from sample_data import DONOR_NAMES, load_sample_activity, seed
+from seed import add_owner
 
 
 # Small helpers that make a request or donor with sensible values
@@ -65,12 +66,13 @@ class PatternTests(unittest.TestCase):
 
 
 class AppTests(unittest.TestCase):
-    """The whole website. Every test gets its own empty database."""
+    """The whole website. Every test gets its own database with the test accounts."""
 
     def setUp(self):
         handle, self.path = tempfile.mkstemp(suffix=".db")
         os.close(handle)
         self.app = create_app(self.path)
+        seed(self.app.manager.db)
 
     def tearDown(self):
         os.remove(self.path)
@@ -194,10 +196,10 @@ class AppTests(unittest.TestCase):
 
     def test_new_features(self):
         admin, a = self.login("admin@demo.test")
-        self.assertEqual(admin.post("/demo", data={"csrf": a}).status_code, 302)
+        load_sample_activity(self.app.manager.db, self.app.manager)
         hospital, h = self.login("hospital@demo.test")
         donor_client, d = self.login("donor@demo.test")
-        self.assertEqual(donor_client.post("/demo", data={"csrf": d}).status_code, 403)
+        self.assertEqual(donor_client.post("/demo", data={"csrf": d}).status_code, 404)
         for client in (admin, hospital, donor_client):
             for url in ("/dashboard", "/find", "/activity", "/profile", "/heroes",
                         "/guide", "/api/live", "/export.csv"):
@@ -234,14 +236,11 @@ class AppTests(unittest.TestCase):
         self.assertNotIn(b"weigh", clients["hospital"].get("/guide").data)
         self.assertEqual(self.app.test_client().get("/eligibility").status_code, 200)
 
-    def test_sample_data_is_added_once_and_reports_add_up(self):
+    def test_reports_add_up(self):
         admin, a = self.login("admin@demo.test")
-        db, count = self.app.manager.db, "SELECT COUNT(*) c FROM requests"
+        db = self.app.manager.db
         self.assertEqual(admin.get("/reports").status_code, 200)  # empty database
-        admin.post("/demo", data={"csrf": a})
-        first = db.one(count)["c"]
-        admin.post("/demo", data={"csrf": a})
-        self.assertEqual(db.one(count)["c"], first)
+        load_sample_activity(db, self.app.manager)
         insights = Insights(db, self.app.manager)
         me = db.one("SELECT id FROM users WHERE email='hospital@demo.test'")["id"]
         for hospital in (None, me):
@@ -429,30 +428,6 @@ class AppTests(unittest.TestCase):
         finally:
             os.remove(path)
 
-    def test_older_sample_donors_get_names(self):
-        db = self.app.manager.db
-        db.execute("UPDATE users SET name='Sample Donor 1' WHERE email='donor1@demo.test'")
-        db.execute("UPDATE users SET name='Sample Donor 2' WHERE email='donor@demo.test'")
-        seed(db)
-        names = {r["email"]: r["name"] for r in db.query("SELECT email, name FROM users")}
-        self.assertEqual(names["donor1@demo.test"], DONOR_NAMES[0])
-        self.assertEqual(names["donor@demo.test"], "Sample Donor 2")  # not one of the 50
-
-    def test_older_sample_hospitals_get_names(self):
-        db = self.app.manager.db
-        db.execute("UPDATE users SET name='Demo City Hospital' WHERE email='hospital@demo.test'")
-        db.execute("UPDATE users SET name='My own name' WHERE email='clinic@demo.test'")
-        seed(db)
-        def count():
-            return db.one("SELECT COUNT(*) c FROM users WHERE role='hospital'")["c"]
-        names = {r["email"]: r["name"] for r in db.query("SELECT email, name FROM users")}
-        self.assertEqual(names["hospital@demo.test"], HOSPITAL_NAMES["hospital@demo.test"])
-        self.assertEqual(names["clinic@demo.test"], "My own name")  # changed by the user
-        self.assertEqual(count(), 2)  # no sample data, so nothing is added
-        load_sample_activity(db, self.app.manager)
-        seed(db)
-        self.assertEqual(count(), len(HOSPITALS))  # added once, not twice
-
     def test_hospital_sees_why_a_donor_is_not_ready(self):
         db = self.app.manager.db
         db.execute("UPDATE users SET last_donation=? WHERE email='donor1@demo.test'",
@@ -467,13 +442,34 @@ class AppTests(unittest.TestCase):
         for hidden in (b"Resting until", b"Alerts turned off", DONOR_NAMES[0].encode()):
             self.assertNotIn(hidden, page)
 
-    def test_account_switcher(self):
+    def test_owner_has_three_accounts_with_one_login(self):
+        db = self.app.manager.db
+        add_owner(db, "me@site.test", "secret1", "Owner", "Owner Hospital", "Karachi", "O+")
+        with self.assertRaises(ValueError):
+            add_owner(db, "me@site.test", "secret1", "Owner", "Owner Hospital", "Karachi", "O+")
         client = self.app.test_client()
-        for key, name in (("hospital", HOSPITAL_NAMES["hospital@demo.test"].encode()), ("donor", b"Demo Donor"),
-                          ("admin", b"Administration"), ("clinic", HOSPITAL_NAMES["clinic@demo.test"].encode())):
-            page = client.get("/as/" + key, follow_redirects=True)
-            self.assertEqual(page.status_code, 200)
-            self.assertIn(name, page.data)
+        self.send(client, "/login", email="me@site.test", password="secret1")
+        self.assertIn(b"Administration", client.get("/dashboard").data)
+        for role, text in (("hospital", b"Owner Hospital"), ("donor", b"Hello, Owner"),
+                           ("admin", b"Administration")):
+            self.assertEqual(self.send(client, "/switch", role=role).location, "/dashboard")
+            self.assertIn(text, client.get("/dashboard").data)
+        # nobody else can switch
+        other, _ = self.login("donor@demo.test")
+        self.assertEqual(self.send(other, "/switch", role="admin").status_code, 403)
+        self.assertNotIn(b'action="/switch"', other.get("/dashboard").data)
+
+    def test_new_site_has_no_accounts(self):
+        handle, path = tempfile.mkstemp(suffix=".db")
+        os.close(handle)
+        try:
+            app = create_app(path)
+            self.assertIsNone(app.manager.db.one("SELECT 1 FROM users"))
+            for url in ("/", "/start", "/guide"):
+                self.assertEqual(app.test_client().get(url).status_code, 200)
+            self.assertEqual(app.test_client().get("/as/admin").status_code, 404)
+        finally:
+            os.remove(path)
 
 
 if __name__ == "__main__":

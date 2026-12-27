@@ -10,9 +10,10 @@ from contextlib import contextmanager
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE, password TEXT NOT NULL, city TEXT, phone TEXT,
+  email TEXT NOT NULL, password TEXT NOT NULL, city TEXT, phone TEXT,
   blood_group TEXT, available INTEGER DEFAULT 1, last_donation TEXT,
-  donations INTEGER DEFAULT 0, verified INTEGER DEFAULT 0);
+  donations INTEGER DEFAULT 0, verified INTEGER DEFAULT 0,
+  UNIQUE(email, role));
 CREATE TABLE IF NOT EXISTS requests(
   id INTEGER PRIMARY KEY, hospital_id INTEGER NOT NULL, blood_group TEXT NOT NULL,
   city TEXT NOT NULL, urgency TEXT NOT NULL, units INTEGER NOT NULL,

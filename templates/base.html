@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en">
 {# The frame around every page. A page fills in the blocks below: head, body, content and scripts.
-   "story" is true on the landing page, which has its own look. "entry" is true on the page where you log in or pick a demo account. #}
+   "story" is true on the landing page, which has its own look. "entry" is true on the page where you log in or sign up. #}
 {% set story = self.body()|trim == 'story' %}
 {% set entry = request.path == '/start' %}
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeLink</title>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=25">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=26">
 {% if not story %}<script>
 try { document.documentElement.dataset.theme = localStorage.theme || "light"; } catch (e) {}
 </script>{% endif %}
@@ -21,14 +21,11 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
   {{ self.content() }}
 {% else %}
 <a class="skip" href="#main">Skip to content</a>
-{# TEST MODE: "switcher" opens a demo account without a password. #}
-{# Two controls that are in the side bar when you are logged in, and in the top bar when you are not #}
-{% set switcher %}<label class="switcher"><span>Demo account</span>
-      <select id="account">
-        {% if not me or me.email not in test_accounts.values()|map(attribute=1) %}<option value="" selected>Choose…</option>{% endif %}
-        {% for key, (label, email) in test_accounts.items() %}<option value="{{ key }}" {{ 'selected' if me and me.email==email }}>{{ label }}</option>{% endfor %}
-      </select>
-    </label>{% endset %}
+{# Only for someone with several accounts, such as the owner: changes to another role #}
+{% set switcher %}{% if my_roles|length > 1 %}<form method="post" action="/switch"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="switcher"><span>Account</span><select id="account" name="role">
+        {% for role in my_roles %}<option value="{{ role }}" {{ 'selected' if role==me.role }}>{{ role|capitalize }}</option>{% endfor %}
+      </select></label></form>{% endif %}{% endset %}
 {% set theme %}<button class="iconbtn" id="theme" aria-label="Switch between light and dark">{{ icon('moon') }}</button>{% endset %}
 {% if me and not entry %}
 {# The menu on the left. Each role gets its own items: (key, address, text, icon). #}
@@ -57,7 +54,6 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
     {{ theme }}
     <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost small">Log out</button></form>
   </div>
-  <p class="side-note">Demo data. The hospitals named here do not use LifeLink.</p>
 </aside>
 {% endif %}
 <div class="page">
@@ -74,7 +70,7 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
     {% else %}<a class="logo" href="/"><img class="mark" src="{{ url_for('static', filename='img/drop.svg') }}" alt=""><span>Life<b>Link</b></span></a>
     <nav class="public-nav" aria-label="Main"><a href="/guide">Blood compatibility</a><a href="/eligibility">Can I donate?</a><a href="/">Our story</a></nav>
     <span class="grow"></span>
-    {{ switcher }}{{ theme }}<a class="btn small" href="/login">Log in</a>{% endif %}
+    {{ theme }}<a class="btn small" href="/login">Log in</a>{% endif %}
   </header>{% endif %}
   <main id="main" class="{{ 'entry' if entry else 'wrap' }}">{{ self.content() }}</main>
 </div>
@@ -85,7 +81,7 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
   <input id="search-input" type="search" placeholder="Type a page, blood group, city or request number" autocomplete="off" aria-label="Search">
   <div id="search-results"></div>
 </dialog>{% endif %}
-<script src="{{ url_for('static', filename='js/app.js') }}?v=13"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=14"></script>
 {% endif %}
 {# Pages are drawn with self.content() above. This only tells Jinja that the block exists. #}
 {% if false %}{% block content %}{% endblock %}{% endif %}

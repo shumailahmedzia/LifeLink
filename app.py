@@ -22,44 +22,29 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from lifelink.constants import (BLOOD_GROUPS, CITIES, COMPATIBLE, DONATION_GAP_DAYS,
                                 STATE_LABELS, URGENCY)
 from lifelink.db import Database
-from lifelink.insights import (POSTED, Insights, load_sample_activity, ready,
-                               sample_loaded)
+from lifelink.insights import POSTED, Insights, ready
 from lifelink.manager import RequestManager
 from lifelink.patterns.command import (UNDO_MINUTES, AcceptRequest, AskForBlood,
                                        CancelRequest, CommandHistory, ConfirmRequest,
                                        CreateRequest, FulfilRequest)
 from lifelink.patterns.state import InvalidAction
 from lifelink.patterns.strategy import STRATEGIES
-from seed import seed
-
-# TEST MODE: these demo accounts open without a password, from the header menu.
-# Anyone who can open the app can use them, so remove this before sharing it.
-TEST_ACCOUNTS = {
-    "hospital": ("Hospital", "hospital@demo.test"),
-    "donor": ("Donor", "donor@demo.test"),
-    "admin": ("Admin", "admin@demo.test"),
-    "clinic": ("Unverified hospital", "clinic@demo.test"),
-}
-
 
 def number(text):
     """Turns form text into a whole number. Anything else becomes 0."""
     return int(text) if text.isdecimal() else 0
 
 
-def create_app(db_path="lifelink.db", sample=False):
+def create_app(db_path="lifelink.db"):
     """Builds the website. Tests use it with their own empty database."""
     app = Flask(__name__)
     # The secret key signs the session cookie, so nobody can fake being logged in
     app.secret_key = os.environ.get("LIFELINK_SECRET") or secrets.token_hex(16)
     db = Database(db_path)
-    seed(db)
     manager = RequestManager(db)
     history = CommandHistory(db)  # runs, logs and undoes every action
     insights = Insights(db, manager)
     app.manager = manager  # lets the tests reach it
-    if sample:
-        load_sample_activity(db, manager)
 
     # ---------- Things every page needs ----------
 
@@ -68,6 +53,13 @@ def create_app(db_path="lifelink.db", sample=False):
         if "uid" not in session:
             return None
         return manager.user(session["uid"])
+
+    def accounts_of(user):
+        """The accounts of this person, as {role: id}. Usually one, but the owner has
+        an admin, a hospital and a donor account with the same email and password."""
+        rows = db.query("SELECT b.id, b.role FROM users a JOIN users b ON b.email=a.email "
+                        "AND b.password=a.password WHERE a.id=? ORDER BY b.id", (user.id,))
+        return {row["role"]: row["id"] for row in rows}
 
     @app.before_request
     def csrf_protect():
@@ -86,8 +78,9 @@ def create_app(db_path="lifelink.db", sample=False):
     @app.context_processor
     def common():
         """Values that every template can use."""
-        return dict(me=current_user(), groups=BLOOD_GROUPS, cities=list(CITIES),
-                    csrf=session.get("csrf"), test_accounts=TEST_ACCOUNTS)
+        me = current_user()
+        return dict(me=me, groups=BLOOD_GROUPS, cities=list(CITIES),
+                    csrf=session.get("csrf"), my_roles=accounts_of(me) if me else {})
 
     @app.template_filter("when")
     def when(value):
@@ -123,27 +116,12 @@ def create_app(db_path="lifelink.db", sample=False):
             return wrapped
         return decorator
 
-    # ---------- Public pages and choosing an account ----------
+    # ---------- Public pages ----------
 
     @app.route("/start")
     def welcome():
-        """Log in, sign up or open a demo account."""
+        """Log in or sign up."""
         return render_template("welcome.html", totals=insights.totals())
-
-    @app.route("/as/<account>")
-    def use_account(account):
-        """TEST MODE: opens a demo account without a password. Delete this route
-        before putting the app online."""
-        if account not in TEST_ACCOUNTS:
-            abort(404)
-        label, email = TEST_ACCOUNTS[account]
-        row = db.one("SELECT id FROM users WHERE email=?", (email,))
-        if not row:
-            abort(404)
-        session.clear()
-        session["uid"] = row["id"]
-        session["csrf"] = secrets.token_hex(16)
-        return redirect(url_for("dashboard"))
 
     @app.route("/story")
     def old_story():
@@ -204,14 +182,26 @@ def create_app(db_path="lifelink.db", sample=False):
         if request.method == "POST":
             email = request.form.get("email", "").strip().lower()
             password = request.form.get("password", "")
-            row = db.one("SELECT * FROM users WHERE email=?", (email,))
-            if row and check_password_hash(row["password"], password):
-                session.clear()  # start a fresh session for this user
-                session["uid"] = row["id"]
-                return redirect(url_for("dashboard"))
+            # One email can have an account for each role. The first one opens.
+            for row in db.query("SELECT * FROM users WHERE email=? ORDER BY id", (email,)):
+                if check_password_hash(row["password"], password):
+                    session.clear()  # start a fresh session for this user
+                    session["uid"] = row["id"]
+                    return redirect(url_for("dashboard"))
             # Do not say which one was wrong, so nobody can test which emails exist
             flash("Wrong email or password.")
         return render_template("login.html")
+
+    @app.post("/switch")
+    @login_required()
+    def switch(user):
+        """Opens another account of the same person, such as their donor account."""
+        account = accounts_of(user).get(request.form.get("role"))
+        if not account:
+            abort(403)
+        session.clear()
+        session["uid"] = account
+        return redirect(url_for("dashboard"))
 
     @app.post("/logout")
     def logout():
@@ -303,8 +293,7 @@ def create_app(db_path="lifelink.db", sample=False):
 
     def admin_figures():
         return dict(hospitals=insights.hospitals(), trend=insights.trend(),
-                    totals=insights.totals(), report=insights.report(30),
-                    sample=sample_loaded(db))
+                    totals=insights.totals(), report=insights.report(30))
 
     @app.route("/dashboard")
     @login_required()
@@ -604,16 +593,8 @@ def create_app(db_path="lifelink.db", sample=False):
               else "Hospital stopped. It can no longer post new requests.")
         return redirect(url_for("hospitals"))
 
-    @app.post("/demo")
-    @login_required("admin")
-    def demo(user):
-        """TEST MODE: fills the charts with fictional requests."""
-        added = load_sample_activity(db, manager)
-        flash("Sample data added." if added else "Sample data was already added.")
-        return redirect(url_for("dashboard"))
-
     return app
 
 
 if __name__ == "__main__":
-    create_app(sample=True).run(port=5000)
+    create_app().run(port=5000)

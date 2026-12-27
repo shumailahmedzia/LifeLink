@@ -5,9 +5,7 @@
 {% from "_dash.html" import request_list, supply_panel, trend_panel, status_panel, tile, plural %}
 {% block content %}
 {% set waiting = hospitals|rejectattr('verified')|list %}
-<div class="head"><div><h1>Administration</h1><p class="muted">What is happening on LifeLink today</p></div>
-{% if not sample %}<form method="post" action="/demo" data-confirm="Add fictional donors, requests and alerts to the database?">
-  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost">{{ icon('plus') }}Load sample data</button></form>{% endif %}</div>
+<div class="head"><div><h1>Administration</h1><p class="muted">What is happening on LifeLink today</p></div></div>
 {# The key numbers #}
 <div class="kpis">
   {{ tile('shield','Hospitals to verify',waiting|length,'They cannot post until you check them' if waiting else 'All done','/hospitals','warn' if waiting else 'good') }}
