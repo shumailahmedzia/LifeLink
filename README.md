@@ -5,7 +5,8 @@
     python app.py
 
 Then open http://127.0.0.1:5000 in your browser.
-Optional: `python desktop.py` opens the same site in its own window.
+Optional: `python desktop.py` opens the same site in its own window. It needs
+`pip install -r requirements-desktop.txt`.
 
 ## Accounts
 A new database is empty. `python seed.py` asks for an email and password, and creates an admin,
@@ -14,6 +15,20 @@ the "Account" menu on the left.
 
 Other donors and hospitals can sign up on the site. The admin must verify a new hospital before
 it can post requests.
+
+## Putting it online (Vercel and Turso)
+On your computer the data is in `lifelink.db`. Vercel cannot keep files, so online the data is
+in a Turso database. These settings go in Vercel under Settings > Environment Variables:
+
+| Name | Value |
+|---|---|
+| TURSO_DATABASE_URL | the address of the database, `libsql://...` |
+| TURSO_AUTH_TOKEN | a token for that database |
+| LIFELINK_SECRET | a long random text: `python -c "import secrets; print(secrets.token_hex(32))"` |
+
+Never put them in the code. Then run `python seed.py` on your computer and give it the address
+and the token, to create your accounts online. After that, Vercel updates the site by itself
+each time `main` changes on GitHub.
 
 ## Features
 - A dashboard per role: key numbers, what to do next, and charts
@@ -27,7 +42,9 @@ it can post requests.
 - Donor leaderboard, compatibility chart, "Can I donate?" check (donors only) and printable donor certificate
 
 ## Folders
-    app.py              routes
+    app.py              starts the site
+    lifelink/web.py     routes
+    lifelink/db.py      the database file (turso.py: the same, but online)
     lifelink/patterns/  the design patterns
     lifelink/manager.py business logic
     lifelink/insights.py figures for dashboards and leaderboard

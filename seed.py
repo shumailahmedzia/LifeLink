@@ -1,14 +1,15 @@
 """Creates your own accounts: an admin, a hospital and a donor with one login.
 
 Run it once on a new database: python seed.py
-It asks for the email and password, so they are never written in the code.
+It asks for everything, so no password or key is ever written in the code.
 """
+import os
 from getpass import getpass
 
 from werkzeug.security import generate_password_hash
 
 from lifelink.constants import BLOOD_GROUPS, CITIES
-from lifelink.db import Database
+from lifelink.db import open_database
 
 
 def add_owner(db, email, password, name, hospital, city, blood_group):
@@ -25,6 +26,13 @@ def add_owner(db, email, password, name, hospital, city, blood_group):
 
 
 if __name__ == "__main__":
+    url = input("Turso database URL (or press Enter for the database on this computer): ").strip()
+    if url:
+        os.environ["TURSO_DATABASE_URL"] = url
+        os.environ["TURSO_AUTH_TOKEN"] = getpass("Turso token (stays hidden while you paste): ")
+    else:
+        os.environ.pop("TURSO_DATABASE_URL", None)
+    db = open_database()
     email = input("Email: ").strip().lower()
     password = getpass("Password (at least 6 characters): ")
     name = input("Your name: ").strip()
@@ -34,5 +42,5 @@ if __name__ == "__main__":
     if ("@" not in email or len(password) < 6 or not name or not hospital
             or city not in CITIES or group not in BLOOD_GROUPS):
         raise SystemExit("Something is missing or wrong. Nothing was saved.")
-    add_owner(Database("lifelink.db"), email, password, name, hospital, city, group)
+    add_owner(db, email, password, name, hospital, city, group)
     print("Done. Log in with this email to use all three accounts.")

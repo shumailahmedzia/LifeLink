@@ -2,9 +2,9 @@
 Run it with: python desktop.py"""
 import webview
 
-from app import create_app
+from app import app
 
 if __name__ == "__main__":
-    webview.create_window("LifeLink", create_app(), width=1280, height=820,
+    webview.create_window("LifeLink", app, width=1280, height=820,
                           min_size=(800, 600))
     webview.start()

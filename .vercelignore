@@ -1,0 +1,7 @@
+tests/
+docs/
+*.db
+.env*
+__pycache__/
+desktop.py
+requirements-desktop.txt

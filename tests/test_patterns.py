@@ -10,15 +10,18 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.dirname(HERE), HERE]
 
-from app import create_app
+import fake_turso
 from lifelink.constants import COMPATIBLE
-from lifelink.db import Database
+from lifelink.db import Database, open_database
 from lifelink.insights import Insights
 from lifelink.models import BloodRequest
 from lifelink.patterns.chain import eligibility_chain
+from lifelink.patterns.command import CancelRequest, CommandHistory
 from lifelink.patterns.factory import Donor, Hospital, UserFactory
 from lifelink.patterns.state import InvalidAction
 from lifelink.patterns.strategy import ByCity, ByUrgency
+from lifelink.turso import DatabaseError, TursoDatabase
+from lifelink.web import create_app
 from sample_data import DONOR_NAMES, load_sample_activity, seed
 from seed import add_owner
 
@@ -71,8 +74,20 @@ class AppTests(unittest.TestCase):
     def setUp(self):
         handle, self.path = tempfile.mkstemp(suffix=".db")
         os.close(handle)
-        self.app = create_app(self.path)
+        self.app = create_app(self.open())
         seed(self.app.manager.db)
+
+    def open(self):
+        """LIFELINK_TEST_TURSO=1 runs every test on the online database class."""
+        if os.environ.get("LIFELINK_TEST_TURSO"):
+            return self.open_online()
+        return Database(self.path)
+
+    def open_online(self, token=fake_turso.TOKEN):
+        server, url = fake_turso.start(self.path)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return TursoDatabase(url, token)
 
     def tearDown(self):
         os.remove(self.path)
@@ -463,13 +478,58 @@ class AppTests(unittest.TestCase):
         handle, path = tempfile.mkstemp(suffix=".db")
         os.close(handle)
         try:
-            app = create_app(path)
+            app = create_app(Database(path))
             self.assertIsNone(app.manager.db.one("SELECT 1 FROM users"))
             for url in ("/", "/start", "/guide"):
                 self.assertEqual(app.test_client().get(url).status_code, 200)
             self.assertEqual(app.test_client().get("/as/admin").status_code, 404)
         finally:
             os.remove(path)
+
+    def test_online_database(self):
+        db = self.open_online()  # the same data, reached over HTTP
+        new = db.execute("INSERT INTO users(role,name,email,password,phone) VALUES(?,?,?,?,?)",
+                         ("donor", "O'Neil; \u0632\u06cc\u0627", "x@y.test", "p", None))
+        row = db.one("SELECT * FROM users WHERE id=?", (new,))
+        self.assertEqual((row["name"], row["phone"], row["donations"]),
+                         ("O'Neil; \u0632\u06cc\u0627", None, 0))
+        self.assertEqual(db.change("UPDATE users SET city='Quetta' WHERE id=?", (new,)), 1)
+        self.assertEqual(db.change("UPDATE users SET city='Quetta' WHERE id=?", (-1,)), 0)
+        with self.assertRaises(DatabaseError):
+            db.query("SELECT * FROM nothing")
+        with self.assertRaises(DatabaseError):
+            self.open_online("wrong token")
+
+    def test_two_copies_of_the_site(self):
+        """Online, one click may reach another copy of the site than the next."""
+        second = create_app(self.open())
+        hospital, h = self.login("hospital@demo.test")
+        hospital.post("/requests", data={
+            "csrf": h, "blood_group": "A+", "city": "Karachi",
+            "urgency": "Critical", "units": "1", "strategy": "urgency"})
+        manager, db = self.app.manager, self.app.manager.db
+        donors = [manager.user(r["donor_id"]) for r in db.query("SELECT donor_id FROM matches")]
+        # Both copies load the open request, and then both donors accept it
+        early = second.manager.get(1)
+        manager.accept(1, donors[0])
+        with mock.patch.object(second.manager, "get", return_value=early):
+            with self.assertRaises(InvalidAction):
+                second.manager.accept(1, donors[1])
+        self.assertEqual(manager.get(1).donor_id, donors[0].id)
+        # An action on one copy can be undone on the other
+        me = manager.user(manager.get(1).hospital_id)
+        CommandHistory(db, manager).run(CancelRequest(manager, me, 1))
+        CommandHistory(second.manager.db, second.manager).undo(me, 1)
+        self.assertEqual(manager.get(1).state, "Matched")
+
+    def test_vercel_needs_its_settings(self):
+        with mock.patch.dict(os.environ, {"VERCEL": "1"}):
+            for name in ("TURSO_DATABASE_URL", "LIFELINK_SECRET"):
+                os.environ.pop(name, None)
+            with self.assertRaises(RuntimeError):
+                open_database()
+            with self.assertRaises(RuntimeError):
+                create_app(self.app.manager.db)
 
 
 if __name__ == "__main__":

@@ -31,9 +31,9 @@ alerted, and each request is tracked until it is fulfilled.
 ## 5. Architecture
 Layered MVC:
 - View: Jinja templates, CSS, JavaScript
-- Controller: Flask routes (app.py)
+- Controller: Flask routes (web.py)
 - Domain: patterns, models, RequestManager
-- Data: SQLite (db.py)
+- Data: SQLite (db.py), or Turso when the site is online (turso.py)
 
 ## 6. Design patterns
 | Pattern | File | Problem solved | Benefit |
