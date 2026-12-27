@@ -59,6 +59,6 @@ Run: `python -m unittest discover -s tests`
 ## 9. Limitations and future work
 - SMS and email are simulated.
 - A donor can only ask for blood at a verified hospital, and must wait for it to confirm.
-- Blood rules are simplified (red cells only, 90-day gap as a demo value).
-- The demo counts one donor per request, even if several units are asked for.
+- Blood rules are simplified (red cells only, 90-day gap as an example value).
+- The app counts one donor per request, even if several units are asked for.
 - Future: real messaging, several donors per request, blood bank stock, donation camps.
