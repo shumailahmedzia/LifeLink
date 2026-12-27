@@ -76,7 +76,7 @@
 <section class="card"><h2 class="sr">Progress</h2>
   <ol class="timeline">
   {% for label, note in [('Request posted', r.created|when),
-      ('Donors alerted', 'After the hospital confirms' if r.state=='Pending' else 'By SMS and email (simulated)' if me.role=='donor' and not asker else (r.alerted ~ ' alerted') if r.alerted else 'Nobody eligible'),
+      ('Donors alerted', 'After the hospital confirms' if r.state=='Pending' else 'In LifeLink notifications' if me.role=='donor' and not asker else (r.alerted ~ ' alerted') if r.alerted else 'Nobody eligible'),
       ('Donor found', 'A donor accepted' if asker and step>=2 else 'You accepted' if me.role=='donor' and step>=2 else (r.donor or 'Matched') if step>=2 else 'Waiting for a donor'),
       ('Completed', 'Donation recorded' if step==3 else 'After the donation')] %}
     <li class="{{ 'done' if loop.index0 <= step }}{{ ' now' if loop.index0==step and step<3 }}" {% if loop.index0==step %}aria-current="step"{% endif %}>

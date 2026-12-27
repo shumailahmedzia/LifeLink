@@ -2,6 +2,7 @@
 
 Run it once on a new database: python seed.py
 It asks for everything, so no password or key is ever written in the code.
+For the site on Vercel: npx vercel env run -e production -- python seed.py
 """
 import os
 from getpass import getpass
@@ -26,12 +27,13 @@ def add_owner(db, email, password, name, hospital, city, blood_group):
 
 
 if __name__ == "__main__":
-    url = input("Turso database URL (or press Enter for the database on this computer): ").strip()
-    if url:
-        os.environ["TURSO_DATABASE_URL"] = url
-        os.environ["TURSO_AUTH_TOKEN"] = getpass("Turso token (stays hidden while you paste): ")
+    if os.environ.get("TURSO_DATABASE_URL"):
+        print("Using the online database.")
     else:
-        os.environ.pop("TURSO_DATABASE_URL", None)
+        url = input("Turso database URL (or press Enter for the database on this computer): ").strip()
+        if url:
+            os.environ["TURSO_DATABASE_URL"] = url
+            os.environ["TURSO_AUTH_TOKEN"] = getpass("Turso token (stays hidden while you paste): ")
     db = open_database()
     email = input("Email: ").strip().lower()
     password = getpass("Password (at least 6 characters): ")

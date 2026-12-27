@@ -58,10 +58,10 @@
 {% else %}<p class="empty">{{ empty }}</p>{% endif %}
 {% endmacro %}
 
-{# The list of simulated SMS and email messages #}
+{# The list of alerts #}
 {% macro alerts(inbox) %}
 <section class="card">
-  <h2>Alerts</h2><p class="muted">Simulated SMS and email</p>
+  <h2>Alerts</h2>
   {% for m in inbox %}<a class="alert" href="/alert/{{ m.id }}"><small>{{ m.channel }} · {{ m.created|when }}</small><p>{{ m.message }}</p></a>
   {% else %}<p class="empty">No alerts yet.</p>{% endfor %}
 </section>

@@ -1,5 +1,5 @@
 """Fixed values used across the app.
-The medical rules here are simplified for a student project."""
+The medical rules here are simplified."""
 
 # Who can receive red cells from whom.
 # Read it as: a patient with this group -> can get blood from these donor groups
@@ -46,5 +46,5 @@ STATE_LABELS = {
 # A donor asked for these, but no hospital has confirmed them, so no donor was alerted
 UNCONFIRMED = ("Pending", "Declined")
 
-# Days a donor must rest between donations (demo value, real rules differ)
+# Days a donor must rest between donations (simplified, real rules differ)
 DONATION_GAP_DAYS = 90

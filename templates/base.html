@@ -65,7 +65,7 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
     {# The notification bar: the newest alert and how many are new. A click opens the list. #}
     <div class="notices">
       <button class="searchbtn" id="bell" aria-label="Alerts" aria-expanded="false" aria-controls="alerts">{{ icon('bell') }}<span id="latest">Alerts</span><i id="unread" hidden></i></button>
-      <div class="popover" id="alerts" hidden><h2>Alerts</h2><p class="muted">Also sent by SMS and email (simulated)</p><div id="alert-list"></div></div>
+      <div class="popover" id="alerts" hidden><h2>Alerts</h2><div id="alert-list"></div></div>
     </div>
     {% else %}<a class="logo" href="/"><img class="mark" src="{{ url_for('static', filename='img/drop.svg') }}" alt=""><span>Life<b>Link</b></span></a>
     <nav class="public-nav" aria-label="Main"><a href="/guide">Blood compatibility</a><a href="/eligibility">Can I donate?</a><a href="/">Our story</a></nav>
