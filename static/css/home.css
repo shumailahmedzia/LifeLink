@@ -12,7 +12,7 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 48px 56px;
-  background: #8f1022;
+  background: radial-gradient(circle at 78% 30%,#d3081f,#9c0014 50%,#6d000e);
   color: #fff;
 }
 
@@ -20,8 +20,6 @@
   position: relative;
   z-index: 1;
 }
-
-.brand .logo .icon { color: #fff; }
 
 .brand h1 {
   font-size: clamp(2rem,3.6vw,3.2rem);
@@ -32,17 +30,25 @@
 
 .brand div p {
   font-size: 1.15rem;
-  color: #fbe3e7;
+  color: #ffe1e0;
 }
 
-.brand>svg {
+/* The drop and the cells behind the text */
+.brand>img {
   position: absolute;
   z-index: 0;
-  right: -70px;
-  top: 12%;
-  height: 88%;
-  fill: #ffffff0f;
 }
+
+.brand .big {
+  right: 7%;
+  top: 9%;
+  height: 46%;
+}
+
+.brand .c1 { width: 190px; left: -60px; top: 34%; }
+.brand .c2 { width: 110px; left: 38%; top: 15%; }
+.brand .c3 { width: 260px; right: -90px; bottom: -50px; filter: blur(5px); }
+.brand .c4 { width: 60px; left: 22%; top: 27%; opacity: .7; }
 
 .brand dl {
   display: flex;
@@ -54,11 +60,10 @@
 
 .brand dd {
   order: -1;
-  font-size: 2rem;
-  line-height: 1.2;
+  font: 400 2.2rem/1.2 var(--display);
 }
 
-.brand dt { color: #fbe3e7; }
+.brand dt { color: #ffe1e0; }
 
 .access {
   display: grid;
@@ -89,8 +94,8 @@
   gap: 16px;
   padding: 18px;
   margin-bottom: 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--field);
+  border-radius: var(--bag-small);
 }
 
 .access a:hover {
@@ -118,6 +123,8 @@
     grid-template-columns: minmax(0,1fr);
     grid-template-rows: auto 1fr;
   }
+
+  .brand>img { display: none; }
 
   .brand {
     gap: 36px;

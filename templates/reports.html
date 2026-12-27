@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Charts for a chosen period, for hospitals and admins #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=25">{% endblock %}
 {% from "_parts.html" import icon %}
 {% from "_dash.html" import tile, bars, status_panel, trend_panel, plural, most %}
 {% block content %}
@@ -16,13 +16,12 @@
 </div>
 {% if r.total %}
 <div class="halves">{{ trend_panel(trend, "No requests in this period.") }}{{ status_panel(r) }}</div>
-<div class="halves">
-  <section class="card"><h2>{{ most(r.groups, 'was requested most', 'were requested most', 'Blood groups requested') }}</h2><p class="muted">Requests by the patient's blood group</p>{{ bars(r.groups, 'request') }}</section>
-  <section class="card"><h2>{{ most(r.cities, 'had the most requests', 'had the most requests', 'Where blood was needed') }}</h2><p class="muted">Requests by city</p>{{ bars(r.cities, 'request') }}</section>
-</div>
 {% else %}<section class="card"><div class="blank">{{ icon('chart') }}<p><b>No requests in the last {{ r.days }} days</b><br>Choose a longer period above.</p></div></section>{% endif %}
+{# Lists of about the same length sit next to each other #}
 <div class="halves">
+  {% if r.total %}<section class="card"><h2>{{ most(r.groups, 'was requested most', 'were requested most', 'Blood groups requested') }}</h2><p class="muted">Requests by the patient's blood group</p>{{ bars(r.groups, 'request') }}</section>{% endif %}
   <section class="card"><h2>Where donors are</h2><p class="muted">Donors who could give today, by city</p>{{ bars(donor_cities, 'donor') }}</section>
+  {% if r.total %}<section class="card"><h2>{{ most(r.cities, 'had the most requests', 'had the most requests', 'Where blood was needed') }}</h2><p class="muted">Requests by city</p>{{ bars(r.cities, 'request') }}</section>{% endif %}
   {% if me.role=='admin' and r.hospitals %}<section class="card"><h2>Which hospitals ask for blood</h2><p class="muted">Requests posted by each hospital</p>{{ bars(r.hospitals, 'request') }}</section>{% endif %}
 </div>
 {% endblock %}

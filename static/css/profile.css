@@ -1,6 +1,10 @@
 /* Profile page and certificate */
 
-.identity { text-align: center; }
+.identity {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
 
 .identity>small {
   display: block;
@@ -19,7 +23,7 @@
   border-radius: 50%;
   background: var(--tint);
   color: var(--accent);
-  font: 700 1.9rem var(--display);
+  font: 400 1.9rem var(--display);
 }
 
 .emblem .icon {
@@ -30,7 +34,7 @@
 .contact {
   list-style: none;
   padding: 16px 0 0;
-  margin-top: 16px;
+  margin: 16px 0;
   border-top: 1px solid var(--line);
   display: grid;
   gap: 10px;
@@ -51,9 +55,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: auto;  /* at the bottom of the box */
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--bag-small);
   background: var(--tint);
   text-align: left;
 }
@@ -79,7 +83,7 @@
 }
 
 .switch.on {
-  background: #1c7a45;
+  background: var(--red);
   justify-content: flex-end;
 }
 
@@ -97,7 +101,7 @@
   gap: 4px;
   padding: 18px 12px;
   border: 1px dashed var(--field);
-  border-radius: 14px;
+  border-radius: var(--bag-small);
   text-align: center;
 }
 
@@ -240,11 +244,11 @@
   width: 210px;
   flex-shrink: 0;
   padding: 20px;
-  background: #c70f2e;
+  background: #b80018;
   color: #fff;
 }
 
-.cert-side strong { font: 700 5rem/1 var(--display); }
+.cert-side strong { font: 400 5rem/1 var(--display); }
 
 .cert-body {
   flex: 1;
@@ -252,17 +256,17 @@
   margin: 16px;
   padding: 34px 40px;
   border: 2px solid #e8a52f;
-  border-radius: 8px;
+  border-radius: var(--bag-small);
 }
 
 .cert-logo {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 700 1.3rem var(--display);
+  font: 400 1.3rem var(--display);
 }
 
-.cert-logo .icon { color: #c70f2e; }
+.cert-logo .icon { color: #b80018; }
 
 .cert h2 {
   margin: 22px 0 20px;
@@ -272,8 +276,8 @@
 
 .cert-name {
   margin: 2px 0 12px;
-  font: 700 2.2rem/1.2 var(--display);
-  color: #c70f2e;
+  font: 400 2.2rem/1.2 var(--display);
+  color: #b80018;
   overflow-wrap: anywhere;
 }
 

@@ -12,11 +12,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app import create_app
 from lifelink.constants import COMPATIBLE
 from lifelink.db import Database
-from lifelink.insights import Insights
+from lifelink.insights import Insights, load_sample_activity
 from lifelink.models import BloodRequest
 from lifelink.patterns.chain import eligibility_chain
 from lifelink.patterns.factory import Donor, Hospital, UserFactory
 from lifelink.patterns.state import InvalidAction
+from lifelink.sample_names import DONOR_NAMES, HOSPITAL_NAMES, HOSPITALS
+from seed import seed
 from lifelink.patterns.strategy import ByCity, ByUrgency
 
 
@@ -299,7 +301,8 @@ class AppTests(unittest.TestCase):
         other.post("/requests/1/accept", data={"csrf": o})
         page = asker.get("/request/1").data
         self.assertIn(b"A donor accepted", page)
-        self.assertNotIn(b"Sample Donor", page)
+        for name in DONOR_NAMES:
+            self.assertNotIn(name.encode(), page)
         self.assertNotIn(b"0300-", page)
         asker.post("/requests/1/fulfil", data={"csrf": a})
         self.assertEqual(self.app.manager.get(1).state, "Matched")
@@ -394,6 +397,8 @@ class AppTests(unittest.TestCase):
         def newest(client):
             return "/alert/%d" % client.get("/api/live").get_json()["inbox"][0]["id"]
 
+        # sent by SMS and email, but shown once
+        self.assertEqual(len(second.get("/api/live").get_json()["inbox"]), 1)
         alert = newest(second)
         self.assertEqual(second.get(alert).location, "/request/1")
         self.assertEqual(first.get(alert).status_code, 404)  # someone else's alert
@@ -424,6 +429,30 @@ class AppTests(unittest.TestCase):
         finally:
             os.remove(path)
 
+    def test_older_sample_donors_get_names(self):
+        db = self.app.manager.db
+        db.execute("UPDATE users SET name='Sample Donor 1' WHERE email='donor1@demo.test'")
+        db.execute("UPDATE users SET name='Sample Donor 2' WHERE email='donor@demo.test'")
+        seed(db)
+        names = {r["email"]: r["name"] for r in db.query("SELECT email, name FROM users")}
+        self.assertEqual(names["donor1@demo.test"], DONOR_NAMES[0])
+        self.assertEqual(names["donor@demo.test"], "Sample Donor 2")  # not one of the 50
+
+    def test_older_sample_hospitals_get_names(self):
+        db = self.app.manager.db
+        db.execute("UPDATE users SET name='Demo City Hospital' WHERE email='hospital@demo.test'")
+        db.execute("UPDATE users SET name='My own name' WHERE email='clinic@demo.test'")
+        seed(db)
+        def count():
+            return db.one("SELECT COUNT(*) c FROM users WHERE role='hospital'")["c"]
+        names = {r["email"]: r["name"] for r in db.query("SELECT email, name FROM users")}
+        self.assertEqual(names["hospital@demo.test"], HOSPITAL_NAMES["hospital@demo.test"])
+        self.assertEqual(names["clinic@demo.test"], "My own name")  # changed by the user
+        self.assertEqual(count(), 2)  # no sample data, so nothing is added
+        load_sample_activity(db, self.app.manager)
+        seed(db)
+        self.assertEqual(count(), len(HOSPITALS))  # added once, not twice
+
     def test_hospital_sees_why_a_donor_is_not_ready(self):
         db = self.app.manager.db
         db.execute("UPDATE users SET last_donation=? WHERE email='donor1@demo.test'",
@@ -435,13 +464,13 @@ class AppTests(unittest.TestCase):
         self.assertIn(b"Alerts turned off", page)
         # other donors see only the donors who are ready
         page = self.login("donor@demo.test")[0].get("/find").data
-        for hidden in (b"Resting until", b"Alerts turned off", b'"Sample Donor 1"'):
+        for hidden in (b"Resting until", b"Alerts turned off", DONOR_NAMES[0].encode()):
             self.assertNotIn(hidden, page)
 
     def test_account_switcher(self):
         client = self.app.test_client()
-        for key, name in (("hospital", b"Demo City Hospital"), ("donor", b"Demo Donor"),
-                          ("admin", b"Administration"), ("clinic", b"Demo Care Clinic")):
+        for key, name in (("hospital", HOSPITAL_NAMES["hospital@demo.test"].encode()), ("donor", b"Demo Donor"),
+                          ("admin", b"Administration"), ("clinic", HOSPITAL_NAMES["clinic@demo.test"].encode())):
             page = client.get("/as/" + key, follow_redirects=True)
             self.assertEqual(page.status_code, 200)
             self.assertIn(name, page.data)

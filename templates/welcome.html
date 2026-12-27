@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {# The way into the app: log in, sign up, or open a demo account without a password. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=10">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=27">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
 <section class="brand">
-  <a class="logo" href="/" aria-label="LifeLink, our story">{{ icon('drop') }}<span>LifeLink</span></a>
+  <a class="logo" href="/" aria-label="LifeLink, our story"><img class="mark" src="{{ url_for('static', filename='img/drop.svg') }}" alt=""><span>LifeLink</span></a>
   <div><h1>Blood donation network</h1>
   <p>Hospitals ask for blood. Matching donors nearby are alerted.</p>
   <dl><div><dd>{{ totals.donors }}</dd><dt>donors</dt></div><div><dd>{{ totals.hospitals }}</dd><dt>verified hospitals</dt></div><div><dd>{{ totals.fulfilled }}</dd><dt>completed requests</dt></div></dl></div>
-  <svg viewBox="0 0 100 140" aria-hidden="true"><path d="M50 3C50 3 8 62 8 93a42 42 0 0 0 84 0C92 62 50 3 50 3Z"/></svg>
+  {% for name, cls in [('cell-1.webp','c1'),('cell-2.webp','c2'),('cell-3.webp','c3'),('cell-4.webp','c4'),('drop.svg','big')] %}<img class="{{ cls }}" src="{{ url_for('static', filename='img/' ~ name) }}" alt="">{% endfor %}
 </section>
 <section class="access">
   <div>
@@ -19,7 +19,7 @@
     <a href="/as/hospital">{{ icon('hospital') }}<span><b>Hospital</b><small>I need blood for a patient</small></span>{{ icon('arrow') }}</a>
     <a href="/as/donor">{{ icon('drop') }}<span><b>Donor</b><small>I want to give blood</small></span>{{ icon('arrow') }}</a>
     <a href="/as/admin">{{ icon('shield') }}<span><b>Administrator</b><small>I check hospitals and requests</small></span>{{ icon('arrow') }}</a>
-    <p class="muted">Test environment. Demo accounts open without a password.</p>
+    <p class="muted">Test environment. Demo accounts open without a password. All data is made up, and the hospitals named here do not use LifeLink.</p>
   </div>
 </section>
 {% endblock %}

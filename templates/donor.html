@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# The donor's home page #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=25">{% endblock %}
 {% from "_parts.html" import icon %}
 {% from "_dash.html" import request_list, plural, tile, how, bars %}
 {% block content %}
@@ -24,7 +24,7 @@
 </div>
 {# Left: requests to answer. Right: whether they can donate today, and the next badge. #}
 <div class="cols">
-<section class="card"><h2>{{ 'Requests that need you' if can else 'Requests' }}</h2>
+<section class="card fill"><h2>{{ 'Requests that need you' if can else 'Requests' }}</h2>
 {% set shown = accepted + open %}
 {% if shown %}{{ request_list(shown[:5], 'donor', can=can) }}
   {% if shown|length > 5 %}<p><a class="link" href="/activity">See all {{ shown|length }}</a></p>{% endif %}
@@ -33,7 +33,7 @@
 <div>
 <section class="card ready"><h2>Can you donate today?</h2>
   <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="{{ ready }}% of the waiting time has passed"><circle cx="60" cy="60" r="52" pathLength="100"/>{% if ready %}<circle class="on {{ 'full' if can }}" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="{{ ready }} 100"/>{% endif %}
-    <text x="60" y="{{ 57 if wait else 68 }}">{{ wait if wait else 'Yes' if me.available else 'Off' }}</text>{% if wait %}<text class="sub" x="60" y="77">{{ 'day' if wait==1 else 'days' }} left</text>{% endif %}</svg>
+    <text x="60" y="{{ 57 if wait else 69.5 }}">{{ wait if wait else 'Yes' if me.available else 'Off' }}</text>{% if wait %}<text class="sub" x="60" y="77">{{ 'day' if wait==1 else 'days' }} left</text>{% endif %}</svg>
   <p>{% if not me.available %}<b>You turned alerts off.</b> Turn them on when you can donate again.{% elif wait %}<b>Your body is recovering.</b> You can donate again in {{ plural(wait, 'day') }}.{% else %}<b>You have waited long enough.</b> You get an alert when you match.{% endif %}</p>
   <form method="post" action="/availability"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="home">
     <button class="btn ghost">{{ 'Turn alerts off' if me.available else 'Turn alerts on' }}</button></form>

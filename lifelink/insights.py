@@ -10,6 +10,7 @@ from .constants import (BLOOD_GROUPS, CITIES, COMPATIBLE, DONATION_GAP_DAYS,
                         UNCONFIRMED)
 from .models import BloodRequest
 from .patterns.chain import distance_km, eligibility_chain
+from .sample_names import DONOR_NAMES, HOSPITAL_NAMES, add_sample_hospitals
 
 
 # Requests no hospital has vouched for are left out of every figure
@@ -245,7 +246,7 @@ def load_sample_activity(db, manager):
     # Two verified hospitals to post requests
     first = manager.user(db.one("SELECT id FROM users WHERE role='hospital' AND "
                                 "verified=1 ORDER BY id")["id"])
-    person("hospital", "Demo Lahore Hospital", SAMPLE_HOSPITAL, "Lahore")
+    person("hospital", HOSPITAL_NAMES[SAMPLE_HOSPITAL], SAMPLE_HOSPITAL, "Lahore")
     second = manager.user(db.one("SELECT id FROM users WHERE email=?",
                                  (SAMPLE_HOSPITAL,))["id"])
 
@@ -255,7 +256,7 @@ def load_sample_activity(db, manager):
              "Rawalpindi Lahore Multan Karachi Peshawar Hyderabad").split()
     # 40 more donors. % starts a list again when it runs out.
     for i in range(40):
-        person("donor", f"Sample Donor {i + 11}", f"donor{i + 11}@demo.test",
+        person("donor", DONOR_NAMES[i + 10], f"donor{i + 11}@demo.test",
                towns[i % len(towns)], groups[i % len(groups)], donations=i * 7 % 9)
 
     def closed(days, hospital, group, city, urgency, state, donor_id=None):
@@ -279,7 +280,7 @@ def load_sample_activity(db, manager):
 
     # 16 completed requests in the last month, each by a different donor
     helpers = db.query("SELECT id, blood_group, city FROM users WHERE role='donor' AND "
-                       "name LIKE 'Sample Donor%' AND last_donation IS NULL ORDER BY id DESC")
+                       "email LIKE 'donor_%@demo.test' AND last_donation IS NULL ORDER BY id DESC")
     for n, days in enumerate((1, 2, 3, 5, 6, 6, 8, 10, 12, 13, 15, 18, 20, 23, 26, 28)):
         h = helpers[n * 2]
         closed(days, second if n % 3 == 2 else first, h["blood_group"], h["city"],
@@ -301,7 +302,8 @@ def load_sample_activity(db, manager):
             (0, first, "O+", "Karachi", "Critical", 1, False)):
         made, matched = manager.create(hospital, group, city, urgency, units, "urgency")
         db.execute("UPDATE requests SET created=? WHERE id=?", (ago(days), made.id))
-        helper = next((d for d in matched if d.name.startswith("Sample")), None)
+        helper = next((d for d in matched if d.name in DONOR_NAMES), None)
         if taken and helper:
             manager.accept(made.id, helper)
+    add_sample_hospitals(db)  # the rest have no requests yet
     return True

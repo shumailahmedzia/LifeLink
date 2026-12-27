@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# The page of one request. What you see depends on who you are:
    asker = the donor who asked for this blood, otherwise a donor, a hospital or an admin. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}?v=11">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}?v=27">{% endblock %}
 {% from "_parts.html" import act, icon, bag %}
 {% block content %}
 {% set asker = r.requester_id is not none and r.requester_id==me.id %}
@@ -94,9 +94,10 @@
 </section>
 {% endif %}
 
-<div class="cols">
+{# A long list of donors scrolls past the details. Otherwise both boxes end at the same height. #}
+<div class="cols{{ ' long' if candidates|length > 5 }}">
   {% if me.role!='donor' %}
-  <section class="card"><h2>Alerted donors</h2>
+  <section class="card{{ ' fill' if not candidates }}"><h2>Alerted donors</h2>
     {% if candidates %}<p class="muted">Nearest to {{ r.city }} first. Phone numbers are shared only after a match.</p>
     <ul class="people">
       {% for d in candidates %}<li class="{{ 'accepted' if d.accepted }}">

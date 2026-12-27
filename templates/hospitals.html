@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {# The admin verifies hospitals here, or stops them #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=9">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=25">{% endblock %}
 {% from "_parts.html" import icon %}
 {% block content %}
 <div class="head"><div><h1>Hospitals</h1><p class="muted">Only verified hospitals can post requests, or confirm the ones donors send them.</p></div></div>
 <section class="card"><div class="table-box"><table class="stack">
   <thead><tr><th>Hospital</th><th>City</th><th>Contact</th><th>Active</th><th>Completed</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead>
   <tbody>{% for h in hospitals %}<tr>
-    <td><b>{{ h.name }}</b></td><td data-label="City">{{ h.city }}</td><td data-label="Contact">{{ h.email }}<br><small>{{ h.phone or 'No phone' }}</small></td>
+    <td><b>{{ h.name }}</b></td><td data-label="City">{{ h.city }}</td><td data-label="Contact"><div>{{ h.email }}<br><small>{{ h.phone or 'No phone' }}</small></div></td>
     <td data-label="Active">{{ h.active }}</td><td data-label="Completed">{{ h.done }}</td>
     <td data-label="Status"><span class="tag {{ 'Fulfilled' if h.verified else 'Open' }}">{{ 'Verified' if h.verified else 'Not verified' }}</span></td>
     <td><form class="actions" method="post" action="/verify/{{ h.id }}" {% if h.verified %}data-confirm="Stop {{ h.name }} from posting new requests?"{% endif %}><input type="hidden" name="csrf" value="{{ csrf }}">
