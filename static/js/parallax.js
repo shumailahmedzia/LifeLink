@@ -42,8 +42,15 @@ for (let i = 1; i <= 4; i++) {
 
 // Creates the cells. x, y = position, z = nearness (0 to 1), a = angle.
 function resize() {
-  canvas.width = innerWidth;
-  canvas.height = innerHeight;
+  // Phones have 2 or 3 real pixels for each CSS pixel. Drawing with 2 keeps the cells
+  // sharp, and more than 2 would only make it slower.
+  const sharp = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(innerWidth * sharp);
+  canvas.height = Math.round(innerHeight * sharp);
+  canvas.style.width = innerWidth + "px";
+  canvas.style.height = innerHeight + "px";
+  ctx.scale(sharp, sharp);  // so the rest of the code can keep using CSS pixels
+  ctx.imageSmoothingQuality = "high";
   cells = Array.from({length: Math.min(52, innerWidth / 22)}, (_, i) => {
     const z = Math.random() ** 1.6;
     // Big cells stay on the right, away from the text
@@ -73,10 +80,10 @@ function cellStrength() {
 
 // Nearer cells (larger z) are bigger and move faster. t is the time in ms.
 function drawCells(t) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
   const strength = cellStrength();
   if (strength < 0.02 || pictures.length < 4) return;
-  const h = canvas.height + 400;
+  const h = innerHeight + 400;
   for (const c of cells) {
     // The double % makes a cell that leaves the screen come back on the other side
     const speed = 0.15 + c.z * 1.1;
