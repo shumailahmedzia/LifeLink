@@ -191,6 +191,7 @@ function choose(group) {
   document.querySelectorAll("#result span").forEach(chip =>
     chip.classList.toggle("on", COMPATIBLE[group].includes(chip.dataset.g)));
   dropGroup.textContent = group;
+  dropGroup.classList.toggle("long", group.length > 2);
 }
 document.getElementById("pick").addEventListener("click", event => {
   if (event.target.dataset.g) choose(event.target.dataset.g);

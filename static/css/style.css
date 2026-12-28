@@ -1030,8 +1030,13 @@ legend {
 
   #unread {
     position: absolute;
-    top: -6px;
-    right: -6px;
+    top: 3px;
+    right: 3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: .7rem;
+    line-height: 18px;
   }
 
   .popover { width: min(360px,calc(100vw - 48px)); }
