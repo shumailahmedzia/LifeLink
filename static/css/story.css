@@ -170,33 +170,40 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
   animation: flow 22s linear infinite reverse;
 }
 
-/* The hint to scroll. svh leaves out the browser's own bars, so phones show it too. */
+/* The small hint to scroll, on the right edge. It vanishes once the page has moved. */
 .scroll {
-  position: absolute;
-  z-index: 3;
-  top: calc(100svh - 84px);
-  left: 50%;
-  translate: -50%;
+  position: fixed;
+  z-index: 10;
+  top: 72svh;  /* below the buttons. svh leaves out the browser's own bars on a phone */
+  right: 0;
+  translate: 0 -50%;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 6px 16px;
+  gap: 8px;
+  padding: 14px 10px;
+  border-radius: 14px 0 0 14px;
+  background: #45000acc;
+  font-size: .85rem;
   font-weight: 700;
+  line-height: 1;
+  transition: opacity .3s,visibility .3s;
+}
+
+.scroll span { writing-mode: vertical-rl; }
+
+.scroll.gone {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .scroll svg {
-  width: 28px;
+  width: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
   animation: nudge 1.8s ease-in-out infinite;
-}
-
-/* On a very low screen it would cover the buttons */
-@media(max-height:520px) {
-  .scroll { display: none; }
 }
 
 /* 2: the bloodstream */
