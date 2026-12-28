@@ -20,7 +20,7 @@
   <svg class="surface back" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C200 0 400 0 600 60S1000 120 1200 60 1600 0 1800 60 2200 120 2400 60V120H0Z"/></svg>
   <svg class="surface" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C200 0 400 0 600 60S1000 120 1200 60 1600 0 1800 60 2200 120 2400 60V120H0Z"/></svg>
   {# Tells people that the story goes on below. A click also goes there. #}
-  <a class="scroll" href="#bloodstream">Scroll
+  <a class="scroll" href="#bloodstream"><span>Scroll</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
 </section>
 
@@ -85,5 +85,5 @@
 </section>
 
 <script>const COMPATIBLE = {{ compatible|tojson }};</script>
-<script src="{{ url_for('static', filename='js/parallax.js') }}?v=6"></script>
+<script src="{{ url_for('static', filename='js/parallax.js') }}?v=7"></script>
 {% endblock %}

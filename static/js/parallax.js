@@ -171,9 +171,13 @@ if (calm) {
   requestAnimationFrame(frame);
 }
 
-// The bar at the top gets a background after the first bit of scrolling
-const bar = document.querySelector("nav");
-const showBar = () => bar.classList.toggle("moved", scrollY > 40);
+// After the first bit of scrolling, the bar at the top gets a background and the
+// hint to scroll vanishes
+const bar = document.querySelector("nav"), hint = document.querySelector(".scroll");
+const showBar = () => {
+  bar.classList.toggle("moved", scrollY > 40);
+  hint.classList.toggle("gone", scrollY > 40);
+};
 addEventListener("scroll", showBar);
 showBar();
 
