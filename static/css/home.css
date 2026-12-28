@@ -50,29 +50,13 @@
 .brand .c3 { width: 260px; right: -90px; bottom: -50px; filter: blur(5px); }
 .brand .c4 { width: 60px; left: 22%; top: 27%; opacity: .7; }
 
-/* Three columns of the same width, with a thin line in the middle of each gap */
 .brand dl {
-  --gap: clamp(20px,3vw,40px);
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: var(--gap);
-  width: max-content;
-  max-width: 100%;
+  display: flex;
+  gap: 32px;
   margin-top: 32px;
 }
 
-.brand dl div {
-  position: relative;
-  display: grid;
-  align-content: start;
-}
-
-.brand dl div+div::before {
-  content: "";
-  position: absolute;
-  inset: 6px auto 4px calc(var(--gap)/-2);
-  border-left: 1px solid #ffffff66;
-}
+.brand dl div { display: grid; }
 
 .brand dd {
   order: -1;
@@ -147,7 +131,14 @@
     padding: 28px 24px;
   }
 
-  /* Smaller, so that the numbers always fit in the red box */
+  /* Three equal columns, so that the numbers always fit in the red box */
+  .brand dl {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 12px;
+  }
+
+  .brand dl div { align-content: start; }
   .brand dd { font-size: clamp(1.4rem,8vw,2.2rem); }
   .brand dt { font-size: min(1rem,4.2vw); line-height: 1.3; }
 

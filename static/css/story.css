@@ -382,24 +382,14 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
 
 .hills.near { bottom: -44vw; }
 
-/* Three columns of the same width, with a thin line in the middle of each gap */
+/* Three columns of the same width */
 .stats {
-  --gap: 48px;
   display: grid;
   grid-template-columns: repeat(3,1fr);
-  gap: var(--gap);
+  gap: 32px;
   width: max-content;
   max-width: 100%;
   margin: 32px 0;
-}
-
-.stats div { position: relative; }
-
-.stats div+div::before {
-  content: "";
-  position: absolute;
-  inset: 6px auto 4px calc(var(--gap)/-2);
-  border-left: 1px solid #ffffff66;
 }
 
 .stats b {
@@ -431,7 +421,7 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
   .sun { --size: 52vh; top: 34vh; }
   .hills.near { bottom: -330px; }
   .hills.far { bottom: -250px; }
-  .stats { --gap: 20px; font-size: .92rem; }
+  .stats { gap: 14px; font-size: .95rem; }
   .stats b { font-size: 2.4rem; }
 }
 

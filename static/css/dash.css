@@ -279,17 +279,7 @@
 
 [data-theme=dark] .kpis::before { background: #50000a; }
 
-/* Label, number and note use the rows of the whole band (subgrid). So numbers next to
-   each other are at the same height, even when one label needs two lines. */
-.kpi,
-.kpi>div {
-  display: grid;
-  grid-row: span 3;
-  grid-template-rows: subgrid;
-}
-
 .kpi {
-  grid-template-columns: minmax(0,1fr);
   padding: 22px 24px 24px;
 }
 
@@ -297,7 +287,11 @@
 a.kpi:hover { background: #ffffff1a; }
 .kpi>i { display: none; }
 
-.kpi div { min-width: 0; }
+.kpi div {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
 
 .kpi span { font-weight: 600; }
 
