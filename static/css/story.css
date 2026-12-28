@@ -170,6 +170,35 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
   animation: flow 22s linear infinite reverse;
 }
 
+/* The hint to scroll. svh leaves out the browser's own bars, so phones show it too. */
+.scroll {
+  position: absolute;
+  z-index: 3;
+  top: calc(100svh - 84px);
+  left: 50%;
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 16px;
+  font-weight: 700;
+}
+
+.scroll svg {
+  width: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: nudge 1.8s ease-in-out infinite;
+}
+
+/* On a very low screen it would cover the buttons */
+@media(max-height:520px) {
+  .scroll { display: none; }
+}
+
 /* 2: the bloodstream */
 #bloodstream { background: linear-gradient(#45000a,#74000f 50%,#1d0207); }
 
@@ -369,6 +398,15 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
 
 @keyframes flow {
   to { transform: translateX(-50%); }
+}
+
+@keyframes nudge {
+  50% { transform: translateY(7px); }
+}
+
+/* A click on "Scroll" glides down instead of jumping */
+@media(prefers-reduced-motion:no-preference) {
+  html { scroll-behavior: smooth; }
 }
 
 @media(max-width:800px) {
