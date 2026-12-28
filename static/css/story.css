@@ -398,15 +398,6 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
   font: 3.6rem/1.1 "Dela Gothic One",sans-serif;
 }
 
-.note {
-  position: absolute;
-  z-index: 3;
-  inset: auto 0 0;
-  padding: 12px 6vw;
-  font-size: .9rem;
-  background: #1d0207;
-}
-
 @keyframes flow {
   to { transform: translateX(-50%); }
 }
