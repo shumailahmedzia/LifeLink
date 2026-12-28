@@ -8,7 +8,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeLink</title>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=30">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=32">
 {% if not story %}<script>
 try { document.documentElement.dataset.theme = localStorage.theme || "light"; } catch (e) {}
 </script>{% endif %}

@@ -382,29 +382,30 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
 
 .hills.near { bottom: -44vw; }
 
-/* Three columns of the same width */
+/* Three columns of the same width, with a thin line in the middle of each gap */
 .stats {
+  --gap: 48px;
   display: grid;
   grid-template-columns: repeat(3,1fr);
-  gap: 32px;
+  gap: var(--gap);
   width: max-content;
   max-width: 100%;
   margin: 32px 0;
+}
+
+.stats div { position: relative; }
+
+.stats div+div::before {
+  content: "";
+  position: absolute;
+  inset: 6px auto 4px calc(var(--gap)/-2);
+  border-left: 1px solid #ffffff66;
 }
 
 .stats b {
   display: block;
   margin-left: -.035em;
   font: 3.6rem/1.1 "Dela Gothic One",sans-serif;
-}
-
-.note {
-  position: absolute;
-  z-index: 3;
-  inset: auto 0 0;
-  padding: 12px 6vw;
-  font-size: .9rem;
-  background: #1d0207;
 }
 
 @keyframes flow {
@@ -430,7 +431,7 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
   .sun { --size: 52vh; top: 34vh; }
   .hills.near { bottom: -330px; }
   .hills.far { bottom: -250px; }
-  .stats { gap: 14px; font-size: .95rem; }
+  .stats { --gap: 20px; font-size: .92rem; }
   .stats b { font-size: 2.4rem; }
 }
 
