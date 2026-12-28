@@ -131,6 +131,17 @@
     padding: 28px 24px;
   }
 
+  /* Three equal columns, so that the numbers always fit in the red box */
+  .brand dl {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 12px;
+  }
+
+  .brand dl div { align-content: start; }
+  .brand dd { font-size: clamp(1.4rem,8vw,2.2rem); }
+  .brand dt { font-size: min(1rem,4.2vw); line-height: 1.3; }
+
   .access {
     align-items: start;
     padding: 28px 24px;

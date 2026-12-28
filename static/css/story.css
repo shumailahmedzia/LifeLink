@@ -61,6 +61,7 @@ nav.moved { background: #45000a; }
   color: #7a0010;
   font: inherit;
   font-weight: 700;
+  white-space: nowrap;
   transition: border-radius .25s;
 }
 
@@ -145,6 +146,9 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
   font: 12.5vh/1 "Dela Gothic One",sans-serif;
   opacity: 0;
 }
+
+/* AB+ and AB- are longer, so they get smaller letters to stay inside the drop */
+#drop b.long { font-size: 8.5vh; line-height: 12.5vh; }
 
 .layer {
   position: absolute;
@@ -417,6 +421,7 @@ h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
 }
 
 @media(max-width:800px) {
+  nav .btn { padding: 10px 16px; }
   .chips { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .scene:not(#race) { padding-top: 110px; }
   #heartbeat { align-items: flex-start; }
