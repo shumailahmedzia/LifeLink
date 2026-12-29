@@ -16,6 +16,7 @@
 try { document.documentElement.dataset.theme = localStorage.theme || "light"; } catch (e) {}
 </script>{% endif %}
 {% block head %}{% endblock %}
+{% if not story %}<link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">{% endif %}
 {% if in_urdu %}<link rel="stylesheet" href="{{ url_for('static', filename='css/urdu.css') }}">{% endif %}
 </head>
 {% from "_parts.html" import icon %}

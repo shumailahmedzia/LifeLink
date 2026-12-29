@@ -1,0 +1,346 @@
+/* The liquid glass look of every app page. It is loaded last, on top of the other files,
+   and leaves out paper, high contrast and visitors who asked for less transparency. */
+@media screen and (forced-colors: none) and (not (prefers-reduced-transparency: reduce)) {
+  /* The page fills the window, so the colour behind the glass is never cut off */
+  .page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .page .topbar { flex: none; }
+  .page main { flex: 1 0 auto; }
+
+  .page main {
+    --glass-edge: #ffffffed;
+    --glass-highlight: #ffffff92;
+    --glass-reflection: #ffffff54;
+    --glass-shade: color-mix(in srgb, var(--side) 10%, transparent);
+    --glass-face: color-mix(in srgb, var(--surface) 50%, transparent);
+    --glass-blur: blur(18px) saturate(125%);
+    --glass-corners: 16px 16px 24px 24px;
+    --glass-lip: inset 0 1px 1px var(--glass-edge), inset 1px 0 1px var(--glass-highlight),
+      inset -1px -1px 1px var(--glass-highlight);
+    --red-lip: inset 0 1px 1px #fff8, inset 0 2px 4px #ffffff26,
+      inset 0 -2px 3px #45000a55, 0 3px 7px #7a00101c;
+
+    /* A little reflected colour behind the glass, from the existing palette. */
+    background:
+      radial-gradient(ellipse 62% 480px at 103% 340px, color-mix(in srgb, var(--red) 15%, transparent), transparent),
+      radial-gradient(ellipse 55% 530px at 0% 640px, color-mix(in srgb, var(--red) 9%, transparent), transparent);
+
+    [data-theme=dark] & {
+      --glass-edge: #ffdad755;
+      --glass-highlight: #ffdbd91c;
+      --glass-reflection: #ffdbd90a;
+      --glass-shade: #0004;
+      --glass-face: color-mix(in srgb, var(--surface) 68%, transparent);
+    }
+
+    /* Raised edges catch light from the top left. Keep the centres clear. */
+    .card, .how {
+      border-radius: var(--glass-corners);
+      background:
+        linear-gradient(125deg, var(--glass-highlight), transparent 35% 67%, var(--glass-reflection)),
+        linear-gradient(to bottom, var(--glass-reflection), transparent 48px),
+        var(--glass-face);
+      box-shadow: var(--glass-lip), inset 0 0 0 1px var(--glass-reflection),
+        0 1px 3px var(--glass-shade), 0 14px 28px -12px var(--glass-shade);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+
+    .blank {
+      flex: 1;
+      justify-content: center;
+      border: 0;
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    .blank:has(> .icon) { flex-direction: column; }
+    .blank b { display: inline-block; margin-block-end: 4px; }
+
+    /* Keep the four figures in one continuous, blood-filled pane. */
+    .kpis {
+      border-radius: var(--glass-corners);
+      background:
+        linear-gradient(110deg, #ffffff24, transparent 18% 65%, #ffffff0f 85%, transparent),
+        radial-gradient(ellipse at 24% 0, var(--red), transparent 60%),
+        linear-gradient(165deg, var(--band) 40%, var(--red-dark));
+      box-shadow: 0 2px 4px var(--glass-shade), 0 15px 32px -15px #7a001085;
+    }
+
+    /* The surface and its reflection travel together with the original wave. */
+    .kpis::before {
+      --wave-height: 80px;
+      inset-block-start: calc(50% - 12px);
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 80' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='rim'%3E%3Cstop stop-color='%23ff8278' stop-opacity='.13'/%3E%3Cstop offset='.25' stop-color='%23ffd3c8' stop-opacity='.35'/%3E%3Cstop offset='.6' stop-color='%23f76d6d' stop-opacity='.08'/%3E%3Cstop offset='.82' stop-color='%23ff9491' stop-opacity='.34'/%3E%3Cstop offset='1' stop-color='%23ff8278' stop-opacity='.13'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 20C100 2 200 2 300 20S500 38 600 20C500 42 400 49 300 25S100 1 0 20' fill='url(%23rim)'/%3E%3Cpath d='M0 20C100 2 200 2 300 20S500 38 600 20' stroke='url(%23rim)' stroke-width='2' fill='none'/%3E%3C/svg%3E") 0 0 / 600px var(--wave-height) repeat-x,
+        linear-gradient(to bottom, #ff586426, transparent 75%, #45000a28),
+        color-mix(in srgb, var(--band) 64%, var(--side));
+      mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 80' preserveAspectRatio='none'%3E%3Cpath d='M0 20C100 2 200 2 300 20S500 38 600 20V80H0Z'/%3E%3C/svg%3E") 0 0 / 600px var(--wave-height) repeat-x,
+        linear-gradient(transparent calc(var(--wave-height) * .6), black 0);
+    }
+
+    .kpis::after {
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1.5px 1px #ffffffa8, inset 1px 0 2px #fff5,
+        inset -1px -1px 2px #fff6, inset 0 5px 12px -5px #ffffff52,
+        inset 0 -7px 10px -7px #ff808288;
+    }
+
+    .kpi {
+      position: relative;
+      border: 0;
+      min-width: 0;
+      text-shadow: 0 1px 3px #45000a50;
+    }
+
+    .kpi + .kpi::before {
+      content: "";
+      position: absolute;
+      inset-block: 15%;
+      inset-inline-start: 0;
+      width: 1px;
+      background: linear-gradient(transparent, #fff6 20% 80%, transparent);
+    }
+
+    .kpi:last-child::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: url(../img/cell-2.webp) right -21px bottom -14px / 54% auto no-repeat,
+        url(../img/cell-1.webp) right 16% top -13px / 21% auto no-repeat;
+      opacity: .58;
+    }
+
+    [dir=rtl] & .kpi:last-child::after { transform: scaleX(-1); }
+
+    /* Align values when a label wraps. Anchor the wave to the number row
+       on desktops and the gap between the two pairs on phones. */
+    @supports (grid-template-rows: subgrid) {
+      .kpi {
+        display: grid;
+        grid-row: span 3;
+        grid-template-rows: subgrid;
+      }
+
+      .kpi div { display: contents; }
+      .kpis::before { grid-row-start: 2; inset-block-start: 12px; }
+
+      @media (max-width:1180px) {
+        .kpis::before {
+          grid-row-start: 4;
+          inset-block-start: calc(var(--wave-height) * -.25);
+        }
+      }
+    }
+
+    a.kpi { transition: background-color .18s; }
+    a.kpi:focus-visible { outline: 2px solid white; outline-offset: -5px; }
+    .kpi small { color: #ffe8e8; }
+
+    /* Small red details take the same light as the rim of the panel. */
+    .how li i {
+      background: radial-gradient(ellipse at 27% 28%, #fff9, transparent 12%),
+        radial-gradient(ellipse at 65% 72%, var(--red) 28%, var(--red-dark));
+      box-shadow: var(--red-lip);
+    }
+
+    .supply .level { white-space: normal; }
+    @media (min-width:1181px) and (max-width:1280px) {
+      .supply li { padding-inline: 0; }
+      .supply .level { padding-inline: 5px; }
+    }
+
+    .bag {
+      background: var(--glass-face);
+      box-shadow: var(--glass-lip), 0 4px 9px var(--glass-shade);
+    }
+
+    .bag::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 4px 0 3px -2px #ffffff70, inset -4px -3px 4px -3px #45000a50;
+    }
+
+    .btn, .blood.large {
+      border-radius: 10px 10px 15px 15px;
+    }
+
+    .btn:not(.ghost,.danger) {
+      box-shadow: var(--red-lip);
+      background-image: linear-gradient(#ffffff19, transparent 58%, #45000a24);
+    }
+
+    .btn.ghost, .btn.danger {
+      background: var(--glass-face);
+      border-color: color-mix(in srgb, var(--field) 70%, transparent);
+      box-shadow: var(--glass-lip), 0 2px 5px var(--glass-shade);
+    }
+
+    .btn.ghost:hover, .btn.danger:hover { background: var(--tint); }
+    .blood.large { box-shadow: var(--glass-lip), inset 0 -3px 8px #b800180a; }
+
+    .ring {
+      border-radius: 50%;
+      background: radial-gradient(circle closest-side, var(--glass-highlight), transparent 72%,
+        var(--glass-shade) 82%, transparent 97%);
+      box-shadow: var(--glass-lip), 0 4px 12px var(--glass-shade);
+    }
+
+    .ring .on { filter: drop-shadow(0 2px 2px #7a001033); }
+
+    .slot i, .bars em, .goal i {
+      box-shadow: inset 0 1px 1px #fff6, inset 1px 0 1px #fff3, inset 0 -2px 3px #45000a30;
+    }
+
+    .requests .grow { min-width: 0; overflow-wrap: anywhere; }
+    .requests .muted { font-size: .91rem; margin-top: 3px; }
+    .requests .tag { border-radius: 5px; }
+    .head h1 { overflow-wrap: anywhere; }
+    .how li:last-child { padding-inline: 24px 52px; }
+
+    @media (max-width:1180px) {
+      .how li:last-child { padding-inline-end: 24px; }
+      .kpi:nth-child(3)::before { display: none; }
+      .kpis::before { --wave-height: 52px; }
+      .kpi:last-child::after {
+        background-image: url(../img/cell-2.webp);
+        background-size: min(40%, 140px) auto;
+      }
+    }
+
+    @media (max-width:520px) {
+      .kpi { padding: 15px 12px; }
+      .kpi span { font-size: .91rem; line-height: 1.35; }
+      .kpi small { font-size: .79rem; }
+      .kpis::before { --wave-height: 38px; }
+      .kpi:last-child::after { opacity: .4; background-size: 55% auto; }
+    }
+
+    /* ---------- Fields and small controls ---------- */
+
+    /* :where() keeps these rules weak, so the chosen, hover and other states that
+       the page files give a control still win. */
+    :where(input, select) {
+      border-color: color-mix(in srgb, var(--field) 75%, transparent);
+      border-radius: 8px;
+      background-color: color-mix(in srgb, var(--surface) 62%, transparent);
+      box-shadow: inset 0 1px 3px var(--glass-shade), 0 1px 0 var(--glass-highlight);
+    }
+
+    :where(.chips button, .stepper button, .matrix button, .wheel button, .picker span,
+      .option span, .yesno span, .range, .access a, .donor, .badges li, .availability) {
+      border-color: color-mix(in srgb, var(--field) 60%, transparent);
+      background: var(--glass-face);
+      box-shadow: var(--glass-lip), 0 2px 5px var(--glass-shade);
+    }
+
+    /* Solid, because the line of the wheel runs behind it */
+    :where(.wheel button) { background: var(--surface); }
+
+    :where(.chips button, .stepper button, .matrix button, .picker span, .option span,
+      .yesno span, .access a, .donor, .badges li, .availability) {
+      border-radius: 10px 10px 15px 15px;
+    }
+
+    /* The chosen one is filled with blood */
+    .chips [aria-pressed=true], .matrix [aria-pressed=true], .range [aria-current],
+    .wheel button.on, .picker :checked + span, .yesno :checked + span,
+    .timeline .done i, .switch.on {
+      background-image: linear-gradient(#ffffff26, transparent 58%, #45000a30);
+    }
+
+    .chips [aria-pressed=true], .matrix [aria-pressed=true], .range [aria-current],
+    .wheel button.on:not(.picked), .picker :checked + span, .yesno :checked + span,
+    .timeline .done:not(.now) i, .switch.on {
+      box-shadow: var(--red-lip);
+    }
+
+    .switch i { box-shadow: inset 0 -2px 3px #45000a1f, 0 1px 3px #45000a66; }
+
+    .meter i, .units .given {
+      box-shadow: inset 0 1px 1px #fff6, inset 0 -2px 3px #45000a30;
+    }
+
+    .notice, .advice, #verdict, .people .accepted {
+      border-radius: 10px 10px 15px 15px;
+      box-shadow: var(--glass-lip), 0 2px 6px var(--glass-shade);
+    }
+
+    /* ---------- Parts of one page ---------- */
+
+    /* Find donors: a drop of blood in the middle of the wheel */
+    .hub {
+      background:
+        radial-gradient(ellipse 42% 22% at 38% 15%, #ffffff80, transparent),
+        radial-gradient(circle at 35% 30%, #e3122b, #6d000e 75%);
+      box-shadow: inset 0 1px 2px #fff9, inset 0 -8px 14px #ff80822e,
+        0 10px 22px -8px #7a001085;
+    }
+
+    /* Profile */
+    .emblem {
+      background: radial-gradient(circle at 32% 24%, var(--glass-highlight), transparent 55%),
+        var(--tint);
+      box-shadow: var(--glass-lip), 0 6px 16px -4px var(--glass-shade);
+    }
+
+    /* One request: the blood group is a filled pane, next to a clear one */
+    .label-card {
+      position: relative;
+      border-radius: var(--glass-corners);
+      background:
+        linear-gradient(125deg, var(--glass-highlight), transparent 35% 67%, var(--glass-reflection)),
+        var(--glass-face);
+      box-shadow: 0 1px 3px var(--glass-shade), 0 14px 28px -12px var(--glass-shade);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+
+    .label-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      box-shadow: var(--glass-lip);
+    }
+
+    .label-card:not(.Cancelled, .Declined) .label-group {
+      background:
+        linear-gradient(110deg, #ffffff24, transparent 40%),
+        radial-gradient(ellipse at 24% 0, var(--red), transparent 70%),
+        linear-gradient(165deg, var(--band) 40%, var(--red-dark));
+    }
+
+    /* Welcome: the numbers stand on a pane in front of the blood cells */
+    .access { background: none; }
+
+    .brand dl {
+      width: fit-content;
+      padding: 18px 26px;
+      border-radius: var(--glass-corners);
+      background: linear-gradient(125deg, #ffffff2e, #ffffff0f 45%, #ffffff1c);
+      box-shadow: inset 0 1px 1px #ffffff8c, inset 1px 0 1px #fff3,
+        inset -1px -1px 1px #fff3, 0 14px 28px -12px #45000a8c;
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+
+    @media (max-width:760px) {
+      .brand dl { width: auto; padding: 14px; }
+    }
+  }
+}
