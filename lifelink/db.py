@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users(
   email TEXT NOT NULL, password TEXT NOT NULL, city TEXT, phone TEXT,
   blood_group TEXT, available INTEGER DEFAULT 1, last_donation TEXT,
   donations INTEGER DEFAULT 0, verified INTEGER DEFAULT 0,
+  lat REAL, lng REAL,
   UNIQUE(email, role));
 CREATE TABLE IF NOT EXISTS requests(
   id INTEGER PRIMARY KEY, hospital_id INTEGER NOT NULL, blood_group TEXT NOT NULL,
@@ -37,6 +38,8 @@ NEW_COLUMNS = [
     ("requests", "patient", "TEXT DEFAULT ''"),
     ("inbox", "request_id", "INTEGER"),
     ("action_log", "change", "TEXT"),
+    ("users", "lat", "REAL"),  # the exact location of a hospital
+    ("users", "lng", "REAL"),
 ]
 
 # Older alerts did not save which request they were about, so work it out from the

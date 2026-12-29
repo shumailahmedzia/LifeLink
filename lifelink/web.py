@@ -25,6 +25,7 @@ from lifelink.constants import (BLOOD_GROUPS, CITIES, COMPATIBLE, DONATION_GAP_D
                                 STATE_LABELS, URGENCY)
 from lifelink.insights import POSTED, Insights, ready
 from lifelink.manager import RequestManager
+from lifelink.patterns.chain import km_between
 from lifelink.patterns.command import (UNDO_MINUTES, AcceptRequest, AskForBlood,
                                        CancelRequest, CommandHistory, ConfirmRequest,
                                        CreateRequest, FulfilRequest)
@@ -32,6 +33,9 @@ from lifelink.patterns.state import InvalidAction
 from lifelink.patterns.strategy import STRATEGIES
 
 FOLDER = Path(__file__).resolve().parent.parent  # where templates/ and static/ are
+
+
+PIN_LIMIT_KM = 60  # a hospital's exact location must be this close to its city
 
 
 def number(text):
@@ -523,10 +527,10 @@ def create_app(db):
     def ask_form(user):
         """The donor's form, for when they need blood themselves."""
         # Verified hospitals, with the ones in the donor's own city first
-        places = db.query("SELECT id, name, city FROM users WHERE role='hospital' AND "
+        places = db.query("SELECT id, name, city, lat, lng FROM users WHERE role='hospital' AND "
                           "verified=1 ORDER BY city<>?, city, name", (user.city,))
         return render_template("ask.html", asked=asked_by(user), places=places,
-                               urgency=URGENCY, tab="ask")
+                               city_spots=CITIES, urgency=URGENCY, tab="ask")
 
     @app.post("/ask")
     @login_required("donor")
@@ -594,6 +598,25 @@ def create_app(db):
         # Go back to the page where the button was pressed
         came_from_home = request.form.get("back") == "home"
         return redirect(url_for("dashboard" if came_from_home else "profile"))
+
+    @app.post("/location")
+    @login_required("hospital")
+    def location(user):
+        """Saves the exact location of a hospital, so donors can find the nearest one."""
+        try:
+            lat, lng = float(request.form["lat"]), float(request.form["lng"])
+        except (KeyError, ValueError):
+            abort(400)
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            abort(400)
+        # Catches a location that was saved from somewhere else by mistake
+        if km_between((lat, lng), CITIES[user.city]) > PIN_LIMIT_KM:
+            flash(f"That is too far from {user.city}. Save the location while at the hospital.")
+        else:
+            db.execute("UPDATE users SET lat=?, lng=? WHERE id=?",
+                       (round(lat, 5), round(lng, 5), user.id))
+            flash("Location saved. Donors nearby can now find your hospital.")
+        return redirect(url_for("profile"))
 
     @app.post("/verify/<int:hid>")
     @login_required("admin")

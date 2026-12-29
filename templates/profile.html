@@ -52,6 +52,15 @@
     </ol>
     <div class="actions">{% if me.verified %}<a class="btn" href="/new">New request</a>{% endif %}<a class="btn ghost" href="/find">Find donors</a></div>
   </section>
+  {% set saved = me.lat is not none %}
+  <section class="card"><h2>Exact location</h2>
+    <p>{% if saved %}Saved. Donors who ask for blood nearby can find your hospital with one tap. <a class="link" href="https://www.google.com/maps?q={{ me.lat }},{{ me.lng }}" target="_blank" rel="noopener noreferrer">Check it on a map</a>{% else %}Save it once, so donors who ask for blood nearby can find your hospital with one tap. Do this on a phone while you are at the hospital.{% endif %}</p>
+    <form method="post" action="/location" class="actions">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="lat"><input type="hidden" name="lng">
+      <button type="button" class="btn{{ ' ghost' if saved }}" id="pin" hidden>{{ icon('pin') }}{{ 'Update location' if saved else 'Save this location' }}</button>
+    </form>
+    <p class="muted" id="pin-note" role="status"></p>
+  </section>
   <section class="card"><h2>What donors see</h2><p>Donors see your hospital name and city on every request. They can also send you a request for a patient you are treating, and nobody is alerted until you confirm it. Your phone number is shared only with a donor who accepts.</p></section>
 {% else %}
   <section class="card"><h2>What you look after</h2>
@@ -64,3 +73,4 @@
 {% endif %}
 </div></div>
 {% endblock %}
+{% block scripts %}{% if me.role=='hospital' %}<script src="{{ url_for('static', filename='js/location.js') }}?v=2"></script>{% endif %}{% endblock %}
