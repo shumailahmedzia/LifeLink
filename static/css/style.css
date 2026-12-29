@@ -1,6 +1,5 @@
 /* Shared look for every app page. Page-only rules live in the other files here.
    The story page uses story.css on its own. */
-@import "fonts.css?v=2";
 
 /* The colours come from blood: arterial red, dark venous red, and yellow plasma. */
 :root {

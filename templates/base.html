@@ -8,17 +8,22 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeLink</title>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=34">
-{% if not story %}<script>
+{% if story %}<style>{{ story_css|safe }}</style>
+{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="preload" as="font" type="font/woff2" href="/static/fonts/schibsted-grotesk.woff2" crossorigin>
+<script>
 try { document.documentElement.dataset.theme = localStorage.theme || "light"; } catch (e) {}
 </script>{% endif %}
 {% block head %}{% endblock %}
-{% if in_urdu %}<link rel="stylesheet" href="{{ url_for('static', filename='css/urdu.css') }}?v=1">{% endif %}
+{% if in_urdu %}<link rel="stylesheet" href="{{ url_for('static', filename='css/urdu.css') }}">{% endif %}
 </head>
 {% from "_parts.html" import icon %}
 <body class="{% block body %}app{% endblock %}{{ '' if (me and not entry) or story else ' public' }}">
 {% if story %}
-  <nav><a class="logo" href="/"><img class="mark" src="{{ url_for('static', filename='img/drop.svg') }}" alt=""><span>Life<b>Link</b></span></a><a class="btn" href="{{ '/dashboard' if me else '/start' }}">Open app</a></nav>
+  <nav aria-label="Main"><a class="logo" href="/"><img class="mark" src="{{ url_for('static', filename='img/drop.svg') }}" alt=""><span>Life<b>Link</b></span></a>
+    <span class="links"><a href="/guide">Blood compatibility</a><a href="/eligibility">Can I donate?</a></span>
+    <a class="btn" href="{{ '/dashboard' if me else '/start' }}">Open app</a></nav>
   {{ self.content() }}
 {% else %}
 <a class="skip" href="#main">Skip to content</a>
@@ -85,12 +90,12 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
   <input id="search-input" type="search" placeholder="Type a page, blood group, city or request number" autocomplete="off" aria-label="Search">
   <div id="search-results"></div>
 </dialog>{% endif %}
-<script src="{{ url_for('static', filename='js/app.js') }}?v=14"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% endif %}
 {# Pages are drawn with self.content() above. This only tells Jinja that the block exists. #}
 {% if false %}{% block content %}{% endblock %}{% endif %}
 {% if in_urdu %}<script>const URDU = {{ urdu|tojson }};</script>
-<script src="{{ url_for('static', filename='js/urdu.js') }}?v=1"></script>{% endif %}
+<script src="{{ url_for('static', filename='js/urdu.js') }}"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

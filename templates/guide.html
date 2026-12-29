@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Who can give blood to whom. guide.js answers the questions and highlights the table. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=26">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
 <div class="head"><div><h1>Blood compatibility</h1><p class="muted">Pick a donor to see who they can give to, or a patient to see who they can receive from.</p></div></div>
@@ -26,4 +26,4 @@
 {# Hands the data from Python to guide.js #}
 <script>const GUIDE = {groups: {{ groups|tojson }}, side: {{ ('patient' if me and me.role=='hospital' else 'donor')|tojson }}, mine: {{ (me.blood_group if me and me.role=='donor' else 'O-')|tojson }}};</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=12"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}"></script>{% endblock %}

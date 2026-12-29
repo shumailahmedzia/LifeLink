@@ -7,6 +7,7 @@ A route does three small things:
 
 app.py in the main folder starts the site.
 """
+import base64
 import csv
 import hashlib
 import hmac
@@ -27,7 +28,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from lifelink.constants import (BLOOD_GROUPS, CITIES, COMPATIBLE, DONATION_GAP_DAYS,
                                 STATE_LABELS, URGENCY)
-from lifelink.insights import POSTED, Insights, ready
+from lifelink.insights import Insights, ready
 from lifelink.limits import MINUTES, TryLimit
 from lifelink.manager import RequestManager, free_slots
 from lifelink.patterns.chain import km_between
@@ -81,6 +82,35 @@ def create_app(db):
         own = os.environ.get("LIFELINK_URL")
         vercel = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
         return (own or (f"https://{vercel}" if vercel else request.host_url)).rstrip("/")
+
+    # Browsers may keep every file in static/ for a year. When a file changes, its version
+    # changes, so its address is a new one and the browser loads it again.
+    versions = {}  # {file name: (time of the last change, version)}
+
+    def version_of(filename):
+        path = FOLDER / "static" / filename
+        if not path.is_file():
+            return None
+        changed = path.stat().st_mtime_ns
+        if versions.get(filename, (None,))[0] != changed:
+            versions[filename] = (changed, hashlib.sha256(path.read_bytes()).hexdigest()[:10])
+        return versions[filename][1]
+
+    @app.url_defaults
+    def add_version(endpoint, values):
+        """Lets url_for("static", ...) add the version by itself."""
+        if endpoint == "static":
+            values.setdefault("v", version_of(values["filename"]))
+
+    @app.after_request
+    def keep_files(response):
+        if request.endpoint == "static" and response.status_code in (200, 304):
+            name = request.view_args["filename"]
+            # The style sheets name the fonts without a version, but those never change
+            if name.startswith("fonts/") or request.args.get("v") == version_of(name):
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                response.headers["Vercel-CDN-Cache-Control"] = "max-age=31536000"
+        return response
 
     @app.before_request
     def empty_outbox():
@@ -198,17 +228,14 @@ def create_app(db):
 
     @app.route("/")
     def home():
-        """The landing page: our story."""
-        donors = manager.donors()
-
-        def count(state):
-            return db.one("SELECT COUNT(*) c FROM requests WHERE state=?", (state,))["c"]
-
-        stats = dict(donors=len(donors), saved=count("Fulfilled"), open=count("Open"),
-                     ready=sum(1 for donor in donors if donor.available))
-        latest = db.one(f"SELECT state FROM requests WHERE {POSTED} ORDER BY id DESC LIMIT 1")
-        return render_template("index.html", stats=stats, compatible=COMPATIBLE,
-                               latest=latest["state"] if latest else "None yet")
+        """The landing page: the journey of a blood donation. It carries its styles and a
+        small picture of the drop inside itself, so the first screen shows at once."""
+        static = FOLDER / "static"
+        css = "".join((static / "css" / name).read_text("utf-8")
+                      for name in ("fonts.css", "story.css"))
+        css = re.sub(r"/\*.*?\*/|\n\s*", "", css, flags=re.S).replace("../", "/static/")
+        drop = base64.b64encode((static / "img/journey/drop-first.webp").read_bytes()).decode()
+        return render_template("index.html", story_css=css, first_drop=drop)
 
     # ---------- Sign up, log in and log out ----------
 

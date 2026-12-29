@@ -1,45 +1,76 @@
-/* Our story: the landing page. It does not use style.css. */
-@import "fonts.css?v=2";
+/* The landing page: the journey of a blood donation. It does not use style.css.
+   journey.js shows and hides the scenes while you scroll. The page carries this file inside
+   itself (see home() in web.py), so that the first screen shows at once. */
+
+@font-face {
+  font-family: Inter;
+  src: url(../fonts/inter-regular.woff) format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url(../fonts/inter-bold.woff) format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
 
 * {
   box-sizing: border-box;
   margin: 0;
 }
 
-/* The story fills the whole window. You can still scroll, but the scroll bar is hidden. */
-html { scrollbar-width: none; }
+:root {
+  --red: #ff293b;
+  --side: 5.3vw;                    /* empty space left and right */
+  --height: 100vh;                  /* journey.js sets the real height of the window */
+  --title: min(14.65vw,24vh);       /* size of the big words */
+  --gap: min(15.15vw,25vh);         /* from the middle of the drop to the words */
+}
+
+/* You can still scroll, but the scroll bar is hidden */
+html { scrollbar-width: none; background: #080407; }
 html::-webkit-scrollbar { display: none; }  /* older browsers */
 
 body {
-  font: 1.1rem/1.5 "Schibsted Grotesk","Segoe UI",sans-serif;
-  background: #0d0205;
+  font: 1rem/1.5 Inter,"Segoe UI",sans-serif;
+  background: #080407;
   color: #fff;
-  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
-a {
+a,
+button {
   color: inherit;
   text-decoration: none;
+  cursor: pointer;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+  outline: 3px solid #f89b8c;
+  outline-offset: 4px;
 }
+
+/* ---------- The bar at the top ---------- */
 
 nav {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 20;
+  z-index: 6;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 6vw;
-  transition: background .3s;
+  height: clamp(74px,11.5vh,126px);
+  padding: 0 var(--side);
 }
-
-/* Once the page has moved, so that text does not run behind the logo */
-nav.moved { background: #45000a; }
 
 .logo {
   display: flex;
@@ -51,26 +82,194 @@ nav.moved { background: #45000a; }
 .logo b { font-weight: 400; }
 .mark { height: 34px; margin-left: -5px; }  /* the picture has an empty edge */
 
-/* Buttons are shaped like a blood bag: square on top, round below */
+.links {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3.1vw;
+  font-size: clamp(14px,1.05vw,18px);
+  white-space: nowrap;
+}
+
+.links a { opacity: .8; transition: opacity .25s; }
+.links a:hover { opacity: 1; }
+
 .btn {
-  display: inline-block;
-  padding: 12px 24px;
-  border: 2px solid #fff;
-  border-radius: 3px 3px 16px 16px;
-  background: #fff;
-  color: #7a0010;
-  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.2em;
+  padding: 0 1.6em;
+  border-radius: 99px;
+  background: #dd1a2d;
+  color: #fff;
+  font-size: clamp(14px,1.08vw,19px);
   font-weight: 700;
   white-space: nowrap;
-  transition: border-radius .25s;
+  transition: background .24s,color .24s;
 }
 
-.btn:hover { border-radius: 16px 16px 3px 3px; }
+.btn:hover { background: #b91021; }
+.btn.light { background: #fff; color: #180e11; }
+.btn.light:hover { background: #ffd9dc; }
 
-.btn.ghost {
-  background: transparent;
-  color: #fff;
+/* ---------- The frame ---------- */
+
+/* 5.6 screens of scrolling, while the frame stays in place */
+#journey {
+  height: calc(var(--height) + 560vh);
+  height: calc(var(--height) + 560svh);  /* does not change when a phone hides its bars */
 }
+
+#frame {
+  position: sticky;
+  top: 0;
+  height: var(--height);
+  overflow: clip;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 57%,#39040a 0%,#1e0308 28%,#0d0407 57%,#050406 90%);
+}
+
+/* A little darker at the top and the bottom, so that the bars can be read */
+#frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#06030677,transparent 16%,transparent 80%,#060306a6);
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center,#ab090c99,#69000261 56%,transparent);
+  opacity: 0;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#product,
+#first { mix-blend-mode: screen; }  /* the black around the pictures disappears */
+
+/* A small picture of the drop, exactly where journey.js will draw it. It is part of the
+   page, so it shows at once. */
+#first {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  height: min(59.5%,52.5vw);
+  transform: translate(-50%,-50%);
+}
+
+/* The cells fade in when they are ready */
+#cells { opacity: 0; transition: opacity .5s; }
+#cells.ready { opacity: 1; }
+
+/* ---------- The scenes ---------- */
+
+.act {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.act a { pointer-events: auto; }
+
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -.055em;
+}
+
+h1 b,
+h2 b { color: var(--red); }
+
+/* 1: one word on each side of the drop */
+#title {
+  inset: 0;
+  opacity: 1;
+  visibility: visible;
+}
+
+h1 { font-size: var(--title); line-height: 1; }
+
+h1 span {
+  position: absolute;
+  top: 46%;
+  transform: translateY(-50%);
+}
+
+h1 span:first-child { right: calc(50% + var(--gap)); }
+h1 span:last-child { left: calc(50% + var(--gap) - .05em); }
+
+#title p {
+  position: absolute;
+  top: 76%;
+  left: 50%;
+  width: 90%;
+  transform: translateX(-50%);
+  font-size: clamp(16px,1.35vw,26px);
+  color: #f3e6e8;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* 2 to 4: text on the left, the picture on the right */
+.text {
+  left: 9%;
+  top: 50%;
+  width: 43%;
+  transform: translateY(-50%);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(11px,.9vw,16px);
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 29px;
+  height: 2px;
+  background: var(--red);
+}
+
+h2 {
+  margin: .32em 0;
+  font-size: min(7vw,12vh);
+  line-height: .97;
+}
+
+.text p:not(.eyebrow) {
+  max-width: 23em;
+  font-size: clamp(16px,1.35vw,25px);
+  line-height: 1.55;
+  color: #f1e5e7;
+}
+
+#flow p { text-shadow: 0 2px 14px #2e0000; }
+
+#collect h2 {
+  margin: .22em 0;
+  font-size: min(11vw,18vh);
+  font-variant-numeric: tabular-nums;  /* so that nothing jumps while it counts */
+}
+
+h2 small { font-size: .53em; color: var(--red); }
 
 .actions {
   display: flex;
@@ -79,363 +278,211 @@ nav.moved { background: #45000a; }
   margin-top: 28px;
 }
 
-/* scenes */
-.scene {
-  position: relative;
-  min-height: 100vh;
+/* ---------- The bar at the bottom: scene, arrow and sound ---------- */
+
+#hud {
+  position: absolute;
+  bottom: clamp(20px,4.3vh,65px);
+  inset-inline: var(--side);
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 48px;
+  font-size: clamp(13px,1vw,18px);
+}
+
+.index,
+#ticks,
+#next,
+#sound,
+.circle,
+.bars {
   display: flex;
   align-items: center;
-  overflow: clip;
-  padding: 100px 6vw;
 }
 
-.copy {
-  position: relative;
-  z-index: 3;
-  max-width: 640px;
+.index { gap: 14px; font-variant-numeric: tabular-nums; }
+.index>span:last-child { color: #b6a6aa; }
+
+#ticks button {
+  width: clamp(24px,2.2vw,48px);
+  height: 44px;
+  padding: 0 2px;
 }
 
-h1,
-h2 {
-  font-family: "Dela Gothic One",Impact,sans-serif;
-  font-weight: 400;
-  line-height: 1.04;
-  text-wrap: balance;
+#ticks button::after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: #ffffff4f;
+  transition: background .25s;
 }
 
-/* Big letters have some empty space before them. The margins take it away, so that
-   headings, numbers, text and buttons all start on the same line. */
-h1 { font-size: clamp(3rem,8.2vw,8.4rem); white-space: nowrap; margin-left: -.035em; }
-h2 { font-size: clamp(2.4rem,min(5.2vw,9vh),5rem); margin-left: -.02em; }
+#ticks :is([aria-current=true],:hover)::after { background: var(--red); }
 
-.copy p {
-  margin-top: 20px;
-  max-width: 30em;
-  font-size: 1.2rem;
-}
-
-#cells {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-/* parallax.js moves and scales it. Its centre sits on the top left corner of the screen. */
-#drop {
-  position: fixed;
-  z-index: 2;
-  left: 0;
-  top: 0;
-  height: 68vh;
-  aspect-ratio: 950/1048;
-  pointer-events: none;
-  will-change: transform;
-}
-
-#drop img {
-  width: 100%;
-  height: 100%;
-}
-
-#drop b {
+#next {
   position: absolute;
-  inset: 50% 0 auto;
-  text-align: center;
-  text-indent: -.1em;
-  font: 12.5vh/1 "Dela Gothic One",sans-serif;
-  opacity: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 13px;
+  white-space: nowrap;
 }
 
-/* AB+ and AB- are longer, so they get smaller letters to stay inside the drop */
-#drop b.long { font-size: 8.5vh; line-height: 12.5vh; }
-
-.layer {
-  position: absolute;
-  will-change: transform;
+.circle {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ffffff68;
+  border-radius: 50%;
+  transition: background .24s,color .24s;
 }
 
-/* 1: the drop */
-#heartbeat { background: radial-gradient(circle at 74% 45%,#d3081f,#9c0014 45%,#6d000e); }
-
-.surface {
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: 200%;
-  height: 11vh;
-  fill: #45000a;
-  animation: flow 14s linear infinite;
-}
-
-.surface.back {
-  height: 17vh;
-  fill: #5c000c;
-  animation: flow 22s linear infinite reverse;
-}
-
-/* The small hint to scroll, on the right edge. It vanishes once the page has moved. */
-.scroll {
-  position: fixed;
-  z-index: 10;
-  top: 72svh;  /* below the buttons. svh leaves out the browser's own bars on a phone */
-  right: 0;
-  translate: 0 -50%;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 14px 10px;
-  border-radius: 14px 0 0 14px;
-  background: #45000acc;
-  font-size: .85rem;
-  font-weight: 700;
-  line-height: 1;
-  transition: opacity .3s,visibility .3s;
-}
-
-.scroll span { writing-mode: vertical-rl; }
-
-.scroll.gone {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.scroll svg {
-  width: 18px;
+.circle svg {
+  width: 1.26em;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.5;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  animation: nudge 1.8s ease-in-out infinite;
+  transition: rotate .3s;
 }
 
-/* 2: the bloodstream */
-#bloodstream { background: linear-gradient(#45000a,#74000f 50%,#1d0207); }
+#next:hover .circle { background: #fff; color: #180e11; }
+#next.end svg { rotate: -90deg; }  /* the last arrow leads to the next page */
 
-.chips {
-  display: grid;
-  grid-template-columns: repeat(8,minmax(0,1fr));
-  gap: 6px;
-  margin-top: 12px;
+#sound { gap: 12px; min-height: 44px; }
+.bars { gap: 3px; height: 24px; }
+
+.bars i {
+  width: 2px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--red);
 }
 
-.chips>* {
-  padding: 12px 0;
-  text-align: center;
-  border: 2px solid #ffffff59;
-  border-radius: 3px 3px 14px 14px;
-  background: #2b0006;
-  color: #fff;
-  font: 1.05rem "Dela Gothic One",sans-serif;
+.bars i:nth-child(2) { height: 14px; animation-delay: -.5s; }
+.bars i:nth-child(3) { height: 22px; animation-delay: -.23s; }
+.bars i:nth-child(4) { height: 11px; animation-delay: -.13s; }
+#sound[aria-pressed=true] i { animation: wave .6s ease-in-out infinite alternate; }
+
+@keyframes wave {
+  from { transform: scaleY(.4); }
+  to { transform: scaleY(1.4); }
 }
 
-#pick button { cursor: pointer; }
-#pick button:hover { border-color: #fff; }
+/* ---------- Smaller screens ---------- */
 
-#pick .on {
-  background: #fff;
-  border-color: #fff;
-  color: #7a0010;
+@media(max-width:900px) {
+  :root { --side: 4vw; }
+  .text { left: 6%; width: 47%; }
+  .index { gap: 8px; }
 }
 
-#result span {
-  border-color: transparent;
-  color: #ffffff8c;
-  transition: background .3s;
+@media(max-width:740px) {
+  .links,
+  #next-text { display: none; }
+
+  #ticks button { width: 19px; }
+  #sound { gap: 8px; }
+  .index,
+  #sound { font-size: 12px; }
 }
 
-#result .on {
-  background: #e3122b;
-  color: #fff;
+/* Upright screens: the picture above, the text below it */
+@media(max-aspect-ratio:9/10) {
+  :root { --gap: 16vw; --title: 14vw; }
+  #hud { bottom: 3vh; }
+
+  #title p {
+    top: 72%;
+    max-width: 330px;
+    font-size: 17px;
+  }
+
+  .text {
+    left: 6%;
+    top: 56%;
+    width: 88%;
+    transform: none;
+    text-align: center;
+  }
+
+  #flow { top: 37%; }
+  #beat { top: 52%; }
+
+  .eyebrow { justify-content: center; font-size: 10px; }
+  .eyebrow::before { display: none; }
+
+  h2 {
+    margin: .28em auto;
+    font-size: min(10.6vw,6.1vh);
+  }
+
+  #collect h2 { font-size: min(17vw,8.8vh); }
+
+  .text p:not(.eyebrow) {
+    margin: auto;
+    font-size: clamp(14px,1.95vh,20px);
+    line-height: 1.4;
+  }
+
+  .actions { justify-content: center; margin-top: 16px; }
 }
 
-/* 3: the city */
-#city {
-  align-items: flex-start;
-  padding-top: 17vh;
-  background: linear-gradient(#1d0207,#5d0710 45%,#c42d17 80%);
+/* Phones: both words in one line below the drop */
+@media(max-aspect-ratio:3/4) {
+  :root { --title: min(21vw,12.5vh); }
+
+  h1 {
+    position: absolute;
+    top: 61%;
+    display: flex;
+    justify-content: center;
+    gap: .18em;
+    width: 100%;
+  }
+
+  h1 span:is(:first-child,:last-child) {
+    position: static;
+    transform: none;
+  }
+
+  #title p { top: 76%; max-width: min(80vw,330px); }
+  #first { top: 36.2%; height: min(48.4%,97vw); }
 }
 
-.haze {
-  inset: 30% -10% -20%;
-  background: radial-gradient(ellipse at 60% 70%,#ff7b3a,transparent 60%);
+/* Low windows, such as a phone on its side */
+@media(max-height:620px) {
+  nav { height: 58px; }
+  .btn { min-height: 3em; font-size: 12px; }
+  #hud { bottom: 6px; }
+  #title p { top: 74%; font-size: 14px; }
+  .text p:not(.eyebrow) { font-size: 14px; }
+  .eyebrow { font-size: 10px; }
+  .actions { margin-top: 10px; }
 }
 
-.skyline {
-  left: -4vw;
-  width: 108vw;
-  min-width: 1100px;
+@media(max-height:490px) and (orientation:landscape) {
+  h2 { font-size: 10vh; }
+  .text p:not(.eyebrow) { max-width: 32em; font-size: 12px; }
+  .eyebrow { display: none; }
+  #title p { font-size: 13px; }
+  .circle { width: 32px; height: 32px; }
+  #hud { bottom: 1px; }
 }
 
-.skyline.far { bottom: -3vh; }
-
-.skyline.near {
-  bottom: 0;
-  border-bottom: 14vh solid #0d0205;
-  margin-bottom: -13vh;
+@media(max-height:690px) and (max-aspect-ratio:9/10) {
+  h2 { font-size: min(10vw,5.6vh); }
+  .text p:not(.eyebrow) { font-size: 13px; }
+  #beat { top: 51%; }
+  #beat .eyebrow { display: none; }
+  #title p { font-size: 15px; }
 }
 
-/* 4: the race */
-#race {
-  display: block;
-  height: 230vh;
-  padding: 0;
-  background: linear-gradient(#0d0205,#2a0208 60%,#4a040d);
-}
-
-.stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3vh;
-  padding: 96px 0 24px;  /* room for the bar at the top */
-}
-
-.stage .copy,
-.steps {
-  margin: 0 6vw;
-}
-
-/* On a low screen the vessel gets flatter, so that the text always fits */
-.route {
-  width: 100%;
-  min-height: 0;
-}
-
-.route path {
-  fill: none;
-  stroke: #6b0a16;
-  stroke-width: 34;
-}
-
-.route .track {
-  stroke: #1d0207;
-  stroke-width: 24;
-}
-
-.route #run {
-  stroke: #e3122b;
-  stroke-width: 24;
-  stroke-linecap: round;
-}
-
-.steps {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  grid-template-columns: repeat(3,1fr);
-  gap: 24px;
-  list-style: none;
-  padding: 0;
-  color: #f0c4c6;
-}
-
-.steps b {
-  display: block;
-  font: 1.35rem/1.3 "Dela Gothic One",sans-serif;
-}
-
-.steps li {
-  padding-top: 12px;
-  border-top: 4px solid #ffffff33;
-  transition: border-color .4s,color .4s;
-}
-
-.steps .on {
-  border-color: #e3122b;
-  color: #fff;
-}
-
-.steps .on b { color: #ff4a5a; }
-
-/* 5: sunrise */
-#saved {
-  align-items: flex-start;
-  padding-top: 15vh;
-  background: linear-gradient(#4a040d,#a3101a 30%,#e8541f 58%,#ffb14d 80%);
-}
-
-.sun {
-  --size: 80vh;
-  width: var(--size);
-  height: var(--size);
-  left: calc(72% - var(--size)/2);
-  top: -4vh;
-  background: radial-gradient(circle closest-side,#fff 21%,#ffd28a 23%,#ffae2ecc 28%,#ffa21a66 55%,transparent);
-}
-
-.hills {
-  left: -4vw;
-  width: 108vw;
-  min-width: 900px;
-}
-
-.hills.far {
-  bottom: -39vw;
-  scale: -1 1;  /* mirrored, so it does not look like the same hill */
-  filter: brightness(.42) hue-rotate(-28deg);
-}
-
-.hills.near { bottom: -44vw; }
-
-/* Three columns of the same width */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3,1fr);
-  gap: 32px;
-  width: max-content;
-  max-width: 100%;
-  margin: 32px 0;
-}
-
-.stats b {
-  display: block;
-  margin-left: -.035em;
-  font: 3.6rem/1.1 "Dela Gothic One",sans-serif;
-}
-
-@keyframes flow {
-  to { transform: translateX(-50%); }
-}
-
-@keyframes nudge {
-  50% { transform: translateY(7px); }
-}
-
-/* A click on "Scroll" glides down instead of jumping */
-@media(prefers-reduced-motion:no-preference) {
-  html { scroll-behavior: smooth; }
-}
-
-@media(max-width:800px) {
-  nav .btn { padding: 10px 16px; }
-  .chips { grid-template-columns: repeat(4,minmax(0,1fr)); }
-  .scene:not(#race) { padding-top: 110px; }
-  #heartbeat { align-items: flex-start; }
-  .steps { gap: 12px; font-size: .9rem; }
-  .steps b { font-size: 1rem; }
-  .sun { --size: 52vh; top: 34vh; }
-  .hills.near { bottom: -330px; }
-  .hills.far { bottom: -250px; }
-  .stats { gap: 14px; font-size: .95rem; }
-  .stats b { font-size: 2.4rem; }
-}
-
-/* No animation: the drop stays in the first scene and the race does not stick */
 @media(prefers-reduced-motion:reduce) {
   * {
     animation: none!important;
     transition: none!important;
   }
-
-  #cells,
-  #drop {
-    position: absolute;
-  }
-
-  #race { height: auto; }
 }

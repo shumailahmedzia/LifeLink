@@ -1,88 +1,66 @@
 {% extends "base.html" %}
-{# The landing page: our story, in five scenes. It is animated by parallax.js.
-   Elements with class "layer" move at their own data-speed: above 0 is far away and
-   slow, below 0 is close and fast. data-cells sets how many blood cells a scene shows. #}
+{# The landing page: the journey of a blood donation, in four scenes. The frame stays in
+   place while you scroll, and journey.js shows the scene that belongs to the position.
+   journey-draw.js draws the drop, the bag and the heart, journey-cells.js the blood cells. #}
 {% block body %}story{% endblock %}
-{% macro img(name) %}{{ url_for('static', filename='img/' ~ name) }}{% endmacro %}
+{% macro img(name) %}{{ url_for('static', filename='img/journey/' ~ name) }}{% endmacro %}
+{% block head %}
+{# The first screen needs these. Loading them starts before the scripts ask for them. #}
+{% for font in ['inter-bold.woff','inter-regular.woff','dela-gothic-one.woff2'] %}<link rel="preload" as="font" href="/static/fonts/{{ font }}" crossorigin>
+{% endfor %}<link rel="preload" as="fetch" href="{{ img('drop.webp') }}" crossorigin>
+<link rel="preload" as="fetch" href="{{ img('cells.webp') }}" crossorigin>
+{% endblock %}
 {% block content %}
-<canvas id="cells" data-src="{{ img('cell-') }}" aria-hidden="true"></canvas>
-{# The drop that travels through every scene. In scene 2 it shows the patient's group. #}
-<div id="drop" aria-hidden="true"><img src="{{ img('drop.svg') }}" alt=""><b id="drop-group"></b></div>
+{% set stop = '۔' if in_urdu else '.' %}
+{% set down %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>{% endset %}
+<main id="journey" {% for name in ['drop','bag','heart','cells'] %}data-{{ name }}="{{ img(name ~ '.webp') }}" {% endfor %}data-depth="{{ img('cells-depth.png') }}" data-end="{{ '/dashboard' if me else '/start' }}" aria-label="The journey of a blood donation">
+<div id="frame">
+  <div class="glow"></div>
+  <canvas id="space" aria-hidden="true"></canvas>
+  <canvas id="cells" aria-hidden="true"></canvas>
+  <img id="first" src="data:image/webp;base64,{{ first_drop }}" alt="">
+  <canvas id="product" aria-hidden="true"></canvas>
 
-{# Scene 1: the drop #}
-<section class="scene" id="heartbeat" data-cells=".85">
-  <div class="copy">
-    <h1>One drop.<br>One life.</h1>
-    <p>Follow a drop of blood from a donor to the person who needs it.</p>
+  {# data-label is the text next to the arrow at the bottom while this scene shows #}
+  <div id="title" class="act" data-label="Scroll to explore">
+    {# The words stand left and right of the drop. Urdu starts on the right. #}
+    <h1 aria-label="Give life.">{% if in_urdu %}<span dir="rtl">دیں<b>{{ stop }}</b></span> <span>زندگی</span>{% else %}<span>Give</span> <span>life<b>.</b></span>{% endif %}</h1>
+    <p>One donation can help save more than one life.</p>
+  </div>
+
+  <div id="flow" class="act text" data-label="The donation">
+    <p class="eyebrow">Inside the bloodstream</p>
+    <h2>Oxygen in motion<b>{{ stop }}</b></h2>
+    <p>Red blood cells carry oxygen from your lungs to the rest of your body. Donated cells can do the same for someone who has lost blood.</p>
+  </div>
+
+  <div id="collect" class="act text" data-label="The recipient">
+    <p class="eyebrow">Whole blood collection</p>
+    <h2><span id="volume">450</span> <small>ml</small></h2>
+    <p>A typical donation in many countries is 450 ml. Blood banks can separate it into red cells, platelets and plasma for different patients.</p>
+  </div>
+
+  <div id="beat" class="act text" data-label="Get started">
+    <p class="eyebrow">The recipient</p>
+    <h2>Another heartbeat<b>{{ stop }}</b></h2>
+    <p>Your donation could help a mother after childbirth, a patient in surgery or someone being treated for cancer.</p>
     <div class="actions"><a class="btn" href="{{ '/dashboard' if me else '/register?role=donor' }}">Donate</a>
-    <a class="btn ghost" href="{{ '/dashboard' if me else '/register?role=hospital' }}">Request blood</a></div>
+    <a class="btn light" href="{{ '/dashboard' if me else '/register?role=hospital' }}">Request blood</a></div>
   </div>
-  <svg class="surface back" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C200 0 400 0 600 60S1000 120 1200 60 1600 0 1800 60 2200 120 2400 60V120H0Z"/></svg>
-  <svg class="surface" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C200 0 400 0 600 60S1000 120 1200 60 1600 0 1800 60 2200 120 2400 60V120H0Z"/></svg>
-  {# Tells people that the story goes on below. A click also goes there. #}
-  <a class="scroll" href="#bloodstream"><span>Scroll</span>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
-</section>
 
-{# Scene 2: inside the bloodstream #}
-<section class="scene" id="bloodstream" data-cells="1">
-  <div class="copy">
-    <h2>Who can help whom?</h2>
-    <p>Pick the patient's blood group.</p>
-    <div class="chips" id="pick">{% for g in groups %}<button data-g="{{ g }}">{{ g }}</button>{% endfor %}</div>
-    <p>These donors can give:</p>
-    <div class="chips" id="result">{% for g in groups %}<span data-g="{{ g }}">{{ g }}</span>{% endfor %}</div>
+  <div id="hud">
+    <div class="index"><span id="number">01</span>
+      <div id="ticks" role="group" aria-label="Jump to a scene">{% for name in ['The drop','The bloodstream','The blood bag','The heart'] %}<button aria-label="{{ name }}"></button>{% endfor %}</div>
+      <span>04</span></div>
+    <button id="next"><span class="circle">{{ down }}</span><span id="next-text">Scroll to explore</span></button>
+    <button id="sound" aria-pressed="false"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span id="sound-text">Sound off</span></button>
   </div>
-</section>
-
-{# Scene 3: the city at night #}
-<section class="scene" id="city" data-cells="0">
-  <div class="haze layer" data-speed="0.45"></div>
-  <img class="skyline far layer" data-speed="0.25" src="{{ img('city-far.svg') }}" alt="">
-  <img class="skyline near layer" data-speed="-0.1" src="{{ img('city-near.svg') }}" alt="">
-  <div class="copy">
-    <h2>Heroes are close.</h2>
-    <p>Behind these windows, {{ stats.ready }} donors have their alerts on. One of them could be a match.</p>
-  </div>
-</section>
-
-{# Scene 4: the race. The scene stays in place while the vessel fills up. #}
-<section class="scene" id="race" data-cells=".3">
-  <div class="stage">
-    <div class="copy">
-      <h2>Every minute counts.</h2>
-      <p>Follow a request from the first call to the patient.{% if latest != 'None yet' %} The latest one is at: <b>{{ latest|status }}</b>.{% endif %}</p>
-    </div>
-    <svg class="route" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
-      <path class="wall" d="M-20 170C180 170 240 40 440 70S700 200 1020 50"/>
-      <path class="track" d="M-20 170C180 170 240 40 440 70S700 200 1020 50"/>
-      <path id="run" d="M-20 170C180 170 240 40 440 70S700 200 1020 50"/>
-    </svg>
-    {# parallax.js turns each step red when the drop reaches it #}
-    <ol class="steps">
-      {% for s in ['Open','Matched','Fulfilled'] %}
-      <li class="on"><b>{{ s|status }}</b>{{ ['A hospital asks for blood','A donor accepts','The patient gets it'][loop.index0] }}</li>
-      {% endfor %}
-    </ol>
-  </div>
-</section>
-
-{# Scene 5: sunrise. data-count is the number that parallax.js counts up to. #}
-<section class="scene" id="saved" data-cells="0">
-  <div class="sun layer" data-speed="-0.55"></div>
-  <img class="hills far layer" data-speed="0.12" src="{{ img('hills.webp') }}" alt="">
-  <img class="hills near layer" data-speed="-0.18" src="{{ img('hills.webp') }}" alt="">
-  <div class="copy">
-    <h2>A new morning.</h2>
-    <div class="stats">
-      <div><b data-count="{{ stats.donors }}">{{ stats.donors }}</b>donors</div>
-      <div><b data-count="{{ stats.open }}">{{ stats.open }}</b>open requests</div>
-      <div><b data-count="{{ stats.saved }}">{{ stats.saved }}</b>completed</div>
-    </div>
-    <a class="btn" href="{{ '/dashboard' if me else '/start' }}">Become part of the story</a>
-  </div>
-</section>
-
-<script>const COMPATIBLE = {{ compatible|tojson }};</script>
-<script src="{{ url_for('static', filename='js/parallax.js') }}?v=9"></script>
+</div>
+</main>
+<audio id="track" src="{{ url_for('static', filename='audio/pulse.mp3') }}" loop preload="none"></audio>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/journey-cells.js') }}"></script>
+<script src="{{ url_for('static', filename='js/journey-draw.js') }}"></script>
+<script src="{{ url_for('static', filename='js/journey.js') }}"></script>
 {% endblock %}

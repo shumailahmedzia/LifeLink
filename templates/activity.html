@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# The list of requests. The text changes with the role: donor, hospital or admin. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/activity.css') }}?v=25">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/activity.css') }}">{% endblock %}
 {% from "_parts.html" import act, icon %}
 {% block content %}
 <div class="head"><div><h1>{{ {'donor':'Requests for me','hospital':'My requests','admin':'All requests'}[me.role] }}</h1>
@@ -49,4 +49,4 @@
   {% endif %}
   </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/activity.js') }}?v=9"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/activity.js') }}"></script>{% endblock %}

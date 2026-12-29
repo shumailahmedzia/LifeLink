@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# A printable certificate. It unlocks after the first donation. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=25">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">{% endblock %}
 {% from "_parts.html" import icon, bag %}
 {% block content %}
 {% if me.donations %}
