@@ -36,6 +36,7 @@ each time `main` changes on GitHub.
 - Hospitals page where the admin verifies or stops hospitals
 - Undo for 10 minutes after accepting, completing or closing a request, and an action log for hospitals and admins
 - Donors can ask for blood too: the hospital treating the patient confirms, then donors are alerted
+- "Find the nearest hospital" when asking for blood. A hospital saves its exact location once, on its profile
 - Donor search with a blood wheel and city filter
 - Live preview of who will be alerted before a request is posted (`/api/preview`)
 - Notification bar at the top with the newest alert (click an alert to open its request), quick search (Ctrl+K), dark mode, activity filters and CSV export

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# A donor asks for blood. The hospital must confirm it before donors are alerted. #}
 {% from "_parts.html" import icon %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=26">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=27">{% endblock %}
 {% block content %}
 {% set waiting = asked|selectattr('state','equalto','Pending')|first %}
 <div class="head"><div><h1>Ask for blood</h1><p class="muted">For you or someone close to you. The hospital confirms the need, then matching donors are alerted.</p></div></div>
@@ -21,7 +21,10 @@
   <div class="picker">{% for g in groups %}<label><input type="radio" name="blood_group" value="{{ g }}" required><span>{{ g }}</span></label>{% endfor %}</div>
   <p class="muted hint-line">Not sure? Ask the hospital staff. Do not guess.</p></fieldset>
   <div class="fields">
-    <label>Hospital treating the patient<select name="hospital" required><option value="">Choose…</option>{% for p in places %}<option value="{{ p.id }}">{{ p.name }}, {{ p.city }}</option>{% endfor %}</select></label>
+    <div><label>Hospital treating the patient<select name="hospital" id="hospital" required><option value="">Choose…</option>{% for p in places %}{% set exact = p.lat is not none %}<option value="{{ p.id }}" data-lat="{{ p.lat if exact else city_spots[p.city][0] }}" data-lng="{{ p.lng if exact else city_spots[p.city][1] }}"{{ ' data-exact' if exact }}>{{ p.name }}, {{ p.city }}</option>{% endfor %}</select></label>
+      {# location.js shows this button when the browser can find the position #}
+      <button type="button" class="btn ghost small locate" id="nearest" data-fallback=" You can also choose from the list." hidden>{{ icon('pin') }}Find the nearest hospital</button>
+      <p class="muted hint-line" id="nearest-note" role="status"></p></div>
     <label>Units (1 to 10)<input type="number" name="units" value="1" min="1" max="10" required></label>
     <label class="wide">Patient's name<input name="patient" maxlength="80" required autocomplete="off" aria-describedby="patient-note"></label>
   </div>
@@ -40,3 +43,4 @@
 </aside>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/location.js') }}?v=2"></script>{% endblock %}

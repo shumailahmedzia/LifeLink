@@ -120,6 +120,9 @@
   font-size: .92rem;
 }
 
+.locate { margin-top: 10px; }
+.hint-line:empty { display: none; }
+
 .fields+.hint-line { margin: -14px 0 22px; }
 
 .stepper {

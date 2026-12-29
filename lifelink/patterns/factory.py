@@ -58,6 +58,11 @@ class Hospital(User):
     role = "hospital"
     dashboard = "hospital.html"
 
+    def __init__(self, lat=None, lng=None, **kw):
+        super().__init__(**kw)
+        self.lat = lat  # its exact location, or None until the hospital saves it
+        self.lng = lng
+
 
 class Admin(User):
     role = "admin"

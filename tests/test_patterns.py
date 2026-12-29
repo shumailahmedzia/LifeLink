@@ -349,17 +349,48 @@ class AppTests(unittest.TestCase):
         hospital.post("/requests/2/confirm", data={"csrf": h})
         self.assertIsNone(db.one("SELECT 1 FROM matches"))
 
+    def test_hospital_saves_its_location(self):
+        db = self.app.manager.db
+        hospital, h = self.login("hospital@demo.test")  # in Karachi
+        donor, d = self.login("donor@demo.test")
+
+        def save(client, token, lat, lng):
+            return client.post("/location", data={"csrf": token, "lat": lat, "lng": lng}).status_code
+
+        def saved():
+            row = db.one("SELECT lat, lng FROM users WHERE email='hospital@demo.test'")
+            return row["lat"], row["lng"]
+
+        # until then, donors get the middle of the city, not marked as exact
+        page = donor.get("/ask").data
+        self.assertIn(b'data-lat="24.86" data-lng="67.01">', page)
+        for lat, lng in (("", ""), ("x", "1"), ("nan", "nan"), ("inf", "67"), ("91", "67")):
+            self.assertEqual(save(hospital, h, lat, lng), 400)
+        self.assertEqual(save(hospital, h, "31.52", "74.36"), 302)  # that is Lahore
+        self.assertEqual(save(donor, d, "24.89", "67.07"), 403)
+        self.assertEqual(saved(), (None, None))
+        self.assertIn(b"Save this location", hospital.get("/profile").data)
+        self.assertEqual(save(hospital, h, "24.8921234", "67.0743"), 302)
+        self.assertEqual(saved(), (24.89212, 67.0743))
+        self.assertIn(b"Update location", hospital.get("/profile").data)
+        self.assertIn(b'data-lat="24.89212" data-lng="67.0743" data-exact>', donor.get("/ask").data)
+
     def test_older_database_is_upgraded(self):
         handle, path = tempfile.mkstemp(suffix=".db")
         os.close(handle)
         try:
             con = sqlite3.connect(path)
             con.execute("CREATE TABLE requests(id INTEGER PRIMARY KEY, state TEXT)")
+            con.execute("CREATE TABLE users(id INTEGER PRIMARY KEY, role TEXT, name TEXT)")
+            con.execute("INSERT INTO users VALUES(1, 'hospital', 'Old Hospital')")
             con.commit()
             con.close()
             for _ in range(2):
-                row = Database(path).query("PRAGMA table_info(requests)")
-            self.assertLessEqual({"requester_id", "patient"}, {r["name"] for r in row})
+                db = Database(path)
+            for table, new in (("requests", {"requester_id", "patient"}), ("users", {"lat", "lng"})):
+                names = {r["name"] for r in db.query(f"PRAGMA table_info({table})")}
+                self.assertLessEqual(new, names)
+            self.assertEqual(db.one("SELECT name FROM users")["name"], "Old Hospital")
         finally:
             os.remove(path)
 

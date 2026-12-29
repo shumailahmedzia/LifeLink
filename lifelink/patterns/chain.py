@@ -12,9 +12,15 @@ EARTH_DIAMETER_KM = 12742
 
 
 def distance_km(a, b):
-    """Straight-line distance between two cities (the haversine formula)."""
-    lat1, lon1 = CITIES[a]
-    lat2, lon2 = CITIES[b]
+    """Straight-line distance between two cities."""
+    return km_between(CITIES[a], CITIES[b])
+
+
+def km_between(a, b):
+    """Straight-line distance between two (latitude, longitude) points
+    (the haversine formula)."""
+    lat1, lon1 = a
+    lat2, lon2 = b
     lat_gap = radians(lat2 - lat1)
     lon_gap = radians(lon2 - lon1)
     h = (sin(lat_gap / 2) ** 2
