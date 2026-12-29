@@ -7,21 +7,24 @@ from contextlib import contextmanager
 # users:    donors, hospitals and admins
 # requests: every blood request
 # matches:  which donors were alerted for which request
+# donations: which donors accepted a request. One donor gives one unit.
+#           done is 1 after the donation, and slot is the time the donor picked.
 # inbox:    the simulated SMS and email messages
 # action_log: who did what to a request (see patterns/command.py)
+# tries:    wrong passwords of the last minutes (see limits.py)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL,
   email TEXT NOT NULL, password TEXT NOT NULL, city TEXT, phone TEXT,
   blood_group TEXT, available INTEGER DEFAULT 1, last_donation TEXT,
   donations INTEGER DEFAULT 0, verified INTEGER DEFAULT 0,
-  lat REAL, lng REAL,
+  lat REAL, lng REAL, reminded TEXT,
   UNIQUE(email, role));
 CREATE TABLE IF NOT EXISTS requests(
   id INTEGER PRIMARY KEY, hospital_id INTEGER NOT NULL, blood_group TEXT NOT NULL,
   city TEXT NOT NULL, urgency TEXT NOT NULL, units INTEGER NOT NULL,
   state TEXT NOT NULL, donor_id INTEGER, created TEXT NOT NULL,
-  requester_id INTEGER, patient TEXT DEFAULT '');
+  requester_id INTEGER, patient TEXT DEFAULT '', version INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS matches(
   request_id INTEGER, donor_id INTEGER, PRIMARY KEY(request_id, donor_id));
 CREATE TABLE IF NOT EXISTS inbox(
@@ -30,6 +33,22 @@ CREATE TABLE IF NOT EXISTS inbox(
 CREATE TABLE IF NOT EXISTS action_log(
   id INTEGER PRIMARY KEY, request_id INTEGER, user_id INTEGER, action TEXT, created TEXT,
   change TEXT);
+CREATE TABLE IF NOT EXISTS tries(name TEXT, tried TEXT);
+CREATE TABLE IF NOT EXISTS donations(
+  request_id INTEGER, donor_id INTEGER, done INTEGER DEFAULT 0, slot TEXT,
+  PRIMARY KEY(request_id, donor_id));
+"""
+
+# A request used to have only one donor, saved in requests.donor_id. This copies them to
+# the donations table, and opens a request again when it still needs units. version is 0
+# until the new code changes a request, so running this at every start does no harm.
+COPY_DONORS = """
+INSERT INTO donations(request_id,donor_id,done)
+  SELECT id, donor_id, state='Fulfilled' FROM requests
+  WHERE donor_id IS NOT NULL AND version=0
+  ON CONFLICT(request_id,donor_id) DO UPDATE SET done=excluded.done;
+UPDATE requests SET state='Open' WHERE state='Matched' AND version=0 AND donor_id IS NOT NULL
+  AND units>1;
 """
 
 # Columns added later. Older database files may not have them.
@@ -40,6 +59,8 @@ NEW_COLUMNS = [
     ("action_log", "change", "TEXT"),
     ("users", "lat", "REAL"),  # the exact location of a hospital
     ("users", "lng", "REAL"),
+    ("users", "reminded", "TEXT"),  # the last donation we sent a reminder about
+    ("requests", "version", "INTEGER DEFAULT 0"),  # goes up with every change
 ]
 
 # Older alerts did not save which request they were about, so work it out from the
@@ -72,6 +93,7 @@ class Database:
             self.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
             if table == "inbox":
                 self.run_script(LINK_OLD_ALERTS)
+        self.run_script(COPY_DONORS)
 
     @contextmanager
     def connect(self):

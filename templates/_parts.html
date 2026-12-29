@@ -23,16 +23,18 @@
 'chart':'<path d="M4 4v16h16M8.5 16v-5M13 16V8M17.5 16v-3"/>',
 'shield':'<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2.200 2.200L15 10"/>',
 'users':'<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.6-3.800 3-6 6.500-6s5.900 2.200 6.500 6M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',
+'map':'<path d="m3.5 6.500 5.500-2.500 6 2.500 5.500-2.500v13.500l-5.500 2.500-6-2.500-5.500 2.500zM9 4v13.500M15 6.500V20"/>',
+'share':'<circle cx="6" cy="12" r="2.500"/><circle cx="17.500" cy="5.500" r="2.500"/><circle cx="17.500" cy="18.500" r="2.500"/><path d="m8.200 10.800 7.100-4M8.200 13.200l7.100 4"/>',
 'arrow':'<path d="M5 12h14M13 6l6 6-6 6"/>'}[name]|safe }}</svg>{% endmacro %}
 
 {# A blood bag filled to `level` percent. Always print the real number beside it. #}
 {% macro bag(group, level=100, status='good') %}<span class="bag {{ status }}{{ ' empty-bag' if not level }}" style="--level:{{ level }}%" aria-hidden="true"><i class="fill"></i><b>{{ group }}</b></span>{% endmacro %}
 
 {# A button that changes a request. It is a form, because changes must use POST.
-   "confirm" is an optional question to ask first. #}
-{% macro act(r, action, label, csrf, cls='btn', confirm='') %}
+   "confirm" is an optional question to ask first. "donor" says which donor it is about. #}
+{% macro act(r, action, label, csrf, cls='btn', confirm='', donor=none) %}
 <form method="post" action="/requests/{{ r.id }}/{{ action }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
-  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="{{ cls }}">{{ label }}</button>
+  <input type="hidden" name="csrf" value="{{ csrf }}">{% if donor %}<input type="hidden" name="donor" value="{{ donor }}">{% endif %}<button class="{{ cls }}">{{ label }}</button>
 </form>
 {% endmacro %}
 

@@ -8,8 +8,11 @@ A route does three small things:
 app.py in the main folder starts the site.
 """
 import csv
+import hashlib
+import hmac
 import io
 import os
+import re
 import secrets
 import time
 from datetime import date, datetime, timedelta
@@ -18,23 +21,29 @@ from pathlib import Path
 
 from flask import (Flask, Response, abort, flash, jsonify, redirect,
                    render_template, request, session, url_for)
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from lifelink.constants import (BLOOD_GROUPS, CITIES, COMPATIBLE, DONATION_GAP_DAYS,
                                 STATE_LABELS, URGENCY)
 from lifelink.insights import POSTED, Insights, ready
-from lifelink.manager import RequestManager
+from lifelink.limits import MINUTES, TryLimit
+from lifelink.manager import RequestManager, free_slots
 from lifelink.patterns.chain import km_between
 from lifelink.patterns.command import (UNDO_MINUTES, AcceptRequest, AskForBlood,
                                        CancelRequest, CommandHistory, ConfirmRequest,
-                                       CreateRequest, FulfilRequest)
+                                       CreateRequest, DropDonor, FulfilRequest,
+                                       PickTime)
 from lifelink.patterns.state import InvalidAction
 from lifelink.patterns.strategy import STRATEGIES
+from lifelink.urdu import translate_page
+from lifelink.urdu_words import PATTERNS, WORDS
 
 FOLDER = Path(__file__).resolve().parent.parent  # where templates/ and static/ are
 
 
+RESET_SECONDS = 60 * 60  # a link for a new password works for an hour
 PIN_LIMIT_KM = 60  # a hospital's exact location must be this close to its city
 
 
@@ -60,9 +69,51 @@ def create_app(db):
     manager = RequestManager(db)
     history = CommandHistory(db, manager)  # runs, logs and undoes every action
     insights = Insights(db, manager)
+    limit = TryLimit(db)  # against guessing passwords
+    reset_links = URLSafeTimedSerializer(app.secret_key, salt="new-password")
     app.manager = manager  # lets the tests reach it
 
     # ---------- Things every page needs ----------
+
+    def site_url():
+        """The address of this site, for links in emails and shared messages.
+        The address in the visitor's request can be forged, so online it is not used."""
+        own = os.environ.get("LIFELINK_URL")
+        vercel = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+        return (own or (f"https://{vercel}" if vercel else request.host_url)).rstrip("/")
+
+    @app.before_request
+    def empty_outbox():
+        """Emails of an earlier page that failed must not go out with this one."""
+        manager.outbox.clear()
+
+    @app.after_request
+    def send_emails(response):
+        manager.outbox.send_all(site_url())
+        return response
+
+    def in_urdu():
+        return request.cookies.get("language") == "ur"
+
+    @app.after_request
+    def speak_urdu(response):
+        """Every page is made in English, and translated here for visitors who chose Urdu."""
+        if in_urdu() and response.mimetype == "text/html":
+            response.set_data(translate_page(response.get_data(as_text=True)))
+        return response
+
+    @app.post("/language")
+    def language():
+        """Remembers the choice of language for a year."""
+        back = request.form.get("back", "/")
+        # Only pages of this site, so nobody can use this to send people somewhere else
+        if not re.fullmatch(r"/[\w/-]*", back) or back.startswith("//"):
+            back = "/"
+        response = redirect(back)
+        response.set_cookie("language", "ur" if request.form.get("to") == "ur" else "en",
+                            max_age=365 * 24 * 3600, samesite="Lax", httponly=True,
+                            secure=app.config["SESSION_COOKIE_SECURE"])
+        return response
 
     def current_user():
         """The user of this browser session, or None."""
@@ -95,7 +146,8 @@ def create_app(db):
     def common():
         """Values that every template can use."""
         me = current_user()
-        return dict(me=me, groups=BLOOD_GROUPS, cities=list(CITIES),
+        return dict(in_urdu=in_urdu(), urdu=dict(words=WORDS, patterns=PATTERNS),
+                    me=me, groups=BLOOD_GROUPS, cities=list(CITIES),
                     csrf=session.get("csrf"), my_roles=accounts_of(me) if me else {})
 
     @app.template_filter("when")
@@ -198,15 +250,78 @@ def create_app(db):
         if request.method == "POST":
             email = request.form.get("email", "").strip().lower()
             password = request.form.get("password", "")
+            # Vercel puts the visitor's address in this header. Nobody else can set it there.
+            visitor = (request.headers.get("X-Real-IP") if os.environ.get("VERCEL")
+                       else request.remote_addr)
+            here, anywhere = f"login:{email}:{visitor}", f"login:{email}"
+            # Few tries from one place. More in total, so that a stranger who keeps
+            # guessing does not lock the owner out straight away.
+            if limit.blocked({here: 5, anywhere: 30}):
+                flash(f"Too many wrong tries. Wait {MINUTES} minutes, or choose a new password.")
+                return render_template("login.html"), 429
             # One email can have an account for each role. The first one opens.
             for row in db.query("SELECT * FROM users WHERE email=? ORDER BY id", (email,)):
                 if check_password_hash(row["password"], password):
+                    limit.clear(here)
                     session.clear()  # start a fresh session for this user
                     session["uid"] = row["id"]
                     return redirect(url_for("dashboard"))
+            limit.add(here, anywhere)
             # Do not say which one was wrong, so nobody can test which emails exist
             flash("Wrong email or password.")
         return render_template("login.html")
+
+    def fingerprint(row):
+        """Changes with the password, so a link for a new password works only once."""
+        return hashlib.sha256(row["password"].encode()).hexdigest()[:16]
+
+    @app.route("/forgot", methods=["GET", "POST"])
+    def forgot():
+        """Emails a link to choose a new password."""
+        # On your own computer the link is shown in the terminal instead
+        local = not os.environ.get("VERCEL")
+        if request.method == "POST" and (manager.outbox.ready or local):
+            email = request.form.get("email", "").strip().lower()
+            row = db.one("SELECT email, password FROM users WHERE email=? ORDER BY id", (email,))
+            name = f"forgot:{email}"
+            if row and not limit.blocked({name: 3}):
+                limit.add(name)
+                link = "/reset/" + reset_links.dumps([email, fingerprint(row)])
+                manager.outbox.add(email, "Choose a new LifeLink password",
+                                   "Open this link within an hour to choose a new password. "
+                                   "If you did not ask for it, ignore this email.", link)
+                if local and not manager.outbox.ready:
+                    print("Link for a new password:", site_url() + link, flush=True)
+            # The same answer for every address, so nobody can test which ones exist
+            flash("If that email has an account, a link to choose a new password is on its way.")
+            return redirect(url_for("login"))
+        return render_template("forgot.html", works=manager.outbox.ready or local, local=local)
+
+    @app.route("/reset/<token>", methods=["GET", "POST"])
+    def reset(token):
+        """The page behind that link."""
+        try:
+            email, print_then = reset_links.loads(token, max_age=RESET_SECONDS)
+        except BadSignature:  # also when it is too old
+            email = print_then = None
+        row = db.one("SELECT password FROM users WHERE email=? ORDER BY id", (email,))
+        if not row or fingerprint(row) != print_then:
+            flash("That link no longer works. Ask for a new one.")
+            return redirect(url_for("forgot"))
+        if request.method == "POST":
+            password = request.form.get("password", "")
+            if len(password) >= 6:
+                set_password(email, password)
+                session.clear()
+                flash("Password changed. Log in with the new one.")
+                return redirect(url_for("login"))
+            flash("The password needs at least 6 characters.")
+        return render_template("reset.html")
+
+    def set_password(email, password):
+        """For every account of this person, because they share one password."""
+        db.execute("UPDATE users SET password=? WHERE email=?",
+                   (generate_password_hash(password), email))
 
     @app.post("/switch")
     @login_required()
@@ -226,32 +341,50 @@ def create_app(db):
 
     # ---------- Helpers that read from the database ----------
 
-    # The start of every request query. It adds the names and phone numbers of the
-    # hospital (h), the donor who accepted (d) and the person who asked (q),
-    # and counts how many donors were alerted.
-    BASE = ("SELECT r.*, h.name hospital, h.phone hospital_phone, d.name donor, "
-            "d.phone donor_phone, q.name requester, q.phone requester_phone, "
-            "(SELECT COUNT(*) FROM matches a WHERE a.request_id=r.id) alerted "
+    # The start of every request query. It adds the hospital (h), the person who asked (q),
+    # how many donors were alerted, found and have given, and the names of the donors who
+    # accepted. "mine" is this user's own part: 0 = accepted, 1 = donated, empty = neither.
+    BASE = ("SELECT r.*, h.name hospital, h.phone hospital_phone, h.lat, h.lng, "
+            "q.name requester, q.phone requester_phone, "
+            "(SELECT COUNT(*) FROM matches a WHERE a.request_id=r.id) alerted, "
+            "(SELECT COUNT(*) FROM donations f WHERE f.request_id=r.id) found, "
+            "(SELECT COUNT(*) FROM donations g WHERE g.request_id=r.id AND g.done=1) given, "
+            "(SELECT group_concat(d.name, ', ') FROM donations n JOIN users d "
+            "ON d.id=n.donor_id WHERE n.request_id=r.id) donor, "
+            "mine.done mine, mine.slot slot "
             "FROM requests r JOIN users h ON h.id=r.hospital_id "
-            "LEFT JOIN users d ON d.id=r.donor_id "
-            "LEFT JOIN users q ON q.id=r.requester_id ")
+            "LEFT JOIN users q ON q.id=r.requester_id "
+            "LEFT JOIN donations mine ON mine.request_id=r.id AND mine.donor_id=? ")
     NEWEST_FIRST = "ORDER BY r.created DESC, r.id DESC"
+
+    def request_rows(user, rest, args=()):
+        """Runs a request query. Donors see their own part of a request: it counts as
+        accepted or completed as soon as that is true for them."""
+        rows = [dict(row) for row in db.query(BASE + rest, (user.id, *args))]
+        if user.role == "donor":
+            for row in rows:
+                # Donors never see the names of other donors
+                row["donor"] = user.name if row["mine"] is not None else None
+                if row["mine"] == 1:
+                    row["state"] = "Fulfilled"
+                elif row["mine"] == 0 and row["state"] == "Open":
+                    row["state"] = "Matched"
+        return rows
 
     def requests_for(user):
         """The requests this user may see, newest first."""
         if user.role == "donor":
             # Requests they were alerted about: still open, or accepted by them
-            return db.query(
-                BASE + "JOIN matches m ON m.request_id=r.id WHERE m.donor_id=? "
-                "AND (r.state='Open' OR r.donor_id=?) " + NEWEST_FIRST,
-                (user.id, user.id))
+            return request_rows(
+                user, "JOIN matches m ON m.request_id=r.id WHERE m.donor_id=? "
+                "AND (r.state='Open' OR mine.done IS NOT NULL) " + NEWEST_FIRST, (user.id,))
         if user.role == "hospital":
-            return db.query(BASE + "WHERE r.hospital_id=? " + NEWEST_FIRST, (user.id,))
-        return db.query(BASE + NEWEST_FIRST)  # an admin sees everything
+            return request_rows(user, "WHERE r.hospital_id=? " + NEWEST_FIRST, (user.id,))
+        return request_rows(user, NEWEST_FIRST)  # an admin sees everything
 
     def asked_by(user):
         """Blood this donor asked for, for themselves or a relative."""
-        return db.query(BASE + "WHERE r.requester_id=? ORDER BY r.id DESC", (user.id,))
+        return request_rows(user, "WHERE r.requester_id=? ORDER BY r.id DESC", (user.id,))
 
     def inbox_for(user):
         """The user's six newest alerts."""
@@ -317,6 +450,7 @@ def create_app(db):
         data = dict(requests=requests_for(user), inbox=inbox_for(user), tab="home",
                     supply=insights.supply())
         if user.role == "donor":
+            manager.remind_rested(user.id)
             data.update(donor_figures(user))
         elif user.role == "hospital":
             data.update(hospital_figures(user))
@@ -341,6 +475,26 @@ def create_app(db):
         return render_template("find.html", donors=donors, compatible=COMPATIBLE,
                                tab="find")
 
+    @app.route("/map")
+    @login_required()
+    def map_page(user):
+        """Hospitals and what they need, on a map."""
+        places = {row["id"]: dict(
+            name=row["name"], city=row["city"], exact=row["lat"] is not None, needs=[],
+            at=[row["lat"], row["lng"]] if row["lat"] is not None else CITIES[row["city"]])
+            for row in db.query("SELECT id, name, city, lat, lng FROM users "
+                                "WHERE role='hospital' AND verified=1 ORDER BY name")}
+        visible = {r["id"] for r in requests_for(user)}
+        for r in request_rows(user, "WHERE r.state='Open' " + NEWEST_FIRST):
+            if r["hospital_id"] in places:
+                places[r["hospital_id"]]["needs"].append(dict(
+                    group=r["blood_group"], units=r["units"] - r["found"],
+                    critical=r["urgency"] == "Critical",
+                    id=r["id"] if r["id"] in visible else None))
+        cities = [city for city in insights.cities() if city["donors"]]
+        return render_template("map.html", places=list(places.values()), cities=cities,
+                               tab="map")
+
     @app.route("/request/<int:rid>")
     @login_required()
     def track(user, rid):
@@ -360,7 +514,8 @@ def create_app(db):
         log = history.log_for(rid) if user.role != "donor" else []
         return render_template("track.html", r=row, candidates=candidates, log=log,
                                can_undo=history.can_undo(user, rid),
-                               undo_minutes=UNDO_MINUTES,
+                               undo_minutes=UNDO_MINUTES, slots=free_slots(),
+                               site=site_url(),
                                tab="ask" if user.id == row["requester_id"] else "activity")
 
     @app.route("/alert/<int:alert_id>")
@@ -393,8 +548,7 @@ def create_app(db):
         """The user's details, and a donor's past donations."""
         history = []
         if user.role == "donor":
-            history = db.query(BASE + "WHERE r.donor_id=? AND r.state='Fulfilled' "
-                               "ORDER BY r.id DESC", (user.id,))
+            history = [r for r in requests_for(user) if r["mine"] == 1]
         return render_template("profile.html", history=history, tab="me")
 
     @app.route("/heroes")
@@ -569,15 +723,24 @@ def create_app(db):
     @login_required()
     def request_action(user, rid, action):
         """Handles every button on a request, such as /requests/5/accept."""
+        # Which donor the button is about. Donors can only mean themselves.
+        donor_id = (user.id if user.role == "donor"
+                    else number(request.form.get("donor", "")) or None)
         if action == "accept" and user.role == "donor":
             return run(AcceptRequest(manager, user, rid),
-                       "Request accepted. The hospital has been notified.")
+                       "Request accepted. Now choose when you will come.")
+        if action == "time" and user.role == "donor":
+            return run(PickTime(manager, user, rid, request.form.get("slot", "")),
+                       "Time saved. The hospital has been notified.")
+        if action == "drop":
+            return run(DropDonor(manager, user, rid, donor_id),
+                       "Donor taken off. The other donors have been asked again.")
         if action == "confirm" and user.role == "hospital":
             return run(ConfirmRequest(manager, user, rid),
                        "Request confirmed. It is now open to donors.")
         if action == "fulfil" and user.role in ("hospital", "admin"):
-            return run(FulfilRequest(manager, user, rid),
-                       "Request completed. The donation is recorded.")
+            return run(FulfilRequest(manager, user, rid, donor_id),
+                       "The donation is recorded.")
         if action == "cancel":  # the manager checks that it is theirs to cancel
             return run(CancelRequest(manager, user, rid), "Request closed.")
         if action == "undo":  # the history checks that it was their own action
@@ -602,21 +765,77 @@ def create_app(db):
     @app.post("/location")
     @login_required("hospital")
     def location(user):
-        """Saves the exact location of a hospital, so donors can find the nearest one."""
+        """Saves the exact location of a hospital, so donors can find the nearest one.
+        It comes from the device, or as "24.8921, 67.0743" copied from Google Maps."""
+        lat, lng = request.form.get("lat", ""), request.form.get("lng", "")
+        if "spot" in request.form:
+            pair = re.fullmatch(r"\s*\(?(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\)?\s*",
+                                request.form["spot"])
+            if not pair:
+                flash("Copy the two numbers from Google Maps, such as 24.8921, 67.0743.")
+                return redirect(url_for("profile"))
+            lat, lng = pair.groups()
         try:
-            lat, lng = float(request.form["lat"]), float(request.form["lng"])
-        except (KeyError, ValueError):
+            lat, lng = float(lat), float(lng)
+        except ValueError:
             abort(400)
         if not (-90 <= lat <= 90 and -180 <= lng <= 180):
             abort(400)
         # Catches a location that was saved from somewhere else by mistake
         if km_between((lat, lng), CITIES[user.city]) > PIN_LIMIT_KM:
-            flash(f"That is too far from {user.city}. Save the location while at the hospital.")
+            flash(f"That is too far from {user.city}. Check the location and try again.")
         else:
             db.execute("UPDATE users SET lat=?, lng=? WHERE id=?",
                        (round(lat, 5), round(lng, 5), user.id))
             flash("Location saved. Donors nearby can now find your hospital.")
         return redirect(url_for("profile"))
+
+    @app.post("/profile")
+    @login_required()
+    def edit_profile(user):
+        """Changes the details of an account."""
+        name = " ".join(request.form.get("name", user.name).split())
+        city = request.form.get("city", user.city)
+        phone = request.form.get("phone", "").strip()
+        if user.role == "hospital":
+            # The admin verified this name and city, so they stay as they are
+            name, city = user.name, user.city
+        if not 1 <= len(name) <= 80 or city not in CITIES or len(phone) > 30:
+            flash("Fill in your name and city.")
+        else:
+            db.execute("UPDATE users SET name=?, city=?, phone=? WHERE id=?",
+                       (name, city, phone, user.id))
+            flash("Your details are saved.")
+        return redirect(url_for("profile"))
+
+    @app.post("/password")
+    @login_required()
+    def change_password(user):
+        """Changes the password of someone who knows the current one."""
+        row = db.one("SELECT email, password FROM users WHERE id=?", (user.id,))
+        new = request.form.get("new", "")
+        name = f"password:{user.id}"
+        if limit.blocked({name: 5}):
+            flash(f"Too many wrong tries. Wait {MINUTES} minutes, or choose a new password.")
+        elif not check_password_hash(row["password"], request.form.get("current", "")):
+            limit.add(name)
+            flash("The current password is wrong.")
+        elif len(new) < 6:
+            flash("The password needs at least 6 characters.")
+        else:
+            limit.clear(name)
+            set_password(row["email"], new)
+            flash("Password changed.")
+        return redirect(url_for("profile"))
+
+    @app.route("/cron/daily")
+    def daily():
+        """Vercel opens this once a day (see vercel.json). It proves who it is with a secret."""
+        secret = os.environ.get("CRON_SECRET")
+        given = request.headers.get("Authorization", "")
+        if not secret or not hmac.compare_digest(given.encode(), f"Bearer {secret}".encode()):
+            abort(404)
+        return jsonify(reminded=manager.remind_rested())
 
     @app.post("/verify/<int:hid>")
     @login_required("admin")

@@ -1,10 +1,12 @@
 """Automated tests. Run them with: python -m unittest discover -s tests"""
 import os
+import re
+import smtplib
 import sqlite3
 import sys
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +16,7 @@ import fake_turso
 from lifelink.constants import COMPATIBLE
 from lifelink.db import Database, open_database
 from lifelink.insights import Insights
+from lifelink.manager import free_slots
 from lifelink.models import BloodRequest
 from lifelink.patterns.chain import eligibility_chain
 from lifelink.patterns.command import CancelRequest, CommandHistory
@@ -21,6 +24,8 @@ from lifelink.patterns.factory import Donor, Hospital, UserFactory
 from lifelink.patterns.state import InvalidAction
 from lifelink.patterns.strategy import ByCity, ByUrgency
 from lifelink.turso import DatabaseError, TursoDatabase
+from lifelink.urdu import translate
+from lifelink.urdu_words import PATTERNS
 from lifelink.web import create_app
 from sample_data import DONOR_NAMES, load_sample_activity, seed
 from seed import add_owner
@@ -47,9 +52,9 @@ class PatternTests(unittest.TestCase):
     def test_state_flow(self):
         r = request()
         with self.assertRaises(InvalidAction):
-            r.fulfil()
+            r.fulfil(7)
         r.accept(7)
-        r.fulfil()
+        r.fulfil(7)
         self.assertEqual(r.state, "Fulfilled")
         with self.assertRaises(InvalidAction):
             r.cancel()
@@ -72,6 +77,8 @@ class AppTests(unittest.TestCase):
     """The whole website. Every test gets its own database with the test accounts."""
 
     def setUp(self):
+        for name in ("LIFELINK_MAIL_USER", "LIFELINK_MAIL_PASSWORD"):
+            os.environ.pop(name, None)  # the tests never send real emails
         handle, self.path = tempfile.mkstemp(suffix=".db")
         os.close(handle)
         self.app = create_app(self.open())
@@ -123,11 +130,11 @@ class AppTests(unittest.TestCase):
         self.undo(hospital, h)  # not the hospital's own action
         self.assertEqual(manager.get(1).state, "Matched")
         self.undo(donor_client, d)
-        self.assertEqual((manager.get(1).state, manager.get(1).donor_id), ("Open", None))
+        self.assertEqual((manager.get(1).state, manager.get(1).waiting), ("Open", []))
         self.undo(donor_client, d)  # only once
 
         donor_client.post("/requests/1/accept", data={"csrf": d})
-        me = manager.get(1).donor_id
+        me, = manager.get(1).waiting
         before = manager.user(me)
         hospital.post("/requests/1/fulfil", data={"csrf": h})
         self.assertEqual(manager.user(me).donations, before.donations + 1)
@@ -139,7 +146,7 @@ class AppTests(unittest.TestCase):
                          (before.donations, before.last_donation))
         hospital.post("/requests/1/cancel", data={"csrf": h})
         self.undo(hospital, h)
-        self.assertEqual((manager.get(1).state, manager.get(1).donor_id), ("Matched", me))
+        self.assertEqual((manager.get(1).state, manager.get(1).waiting), ("Matched", [me]))
 
         log = [r["action"] for r in manager.db.query("SELECT action FROM action_log ORDER BY id")]
         self.assertEqual(log, [
@@ -380,7 +387,8 @@ class AppTests(unittest.TestCase):
         os.close(handle)
         try:
             con = sqlite3.connect(path)
-            con.execute("CREATE TABLE requests(id INTEGER PRIMARY KEY, state TEXT)")
+            con.execute("CREATE TABLE requests(id INTEGER PRIMARY KEY, state TEXT, "
+                        "units INTEGER, donor_id INTEGER)")
             con.execute("CREATE TABLE users(id INTEGER PRIMARY KEY, role TEXT, name TEXT)")
             con.execute("INSERT INTO users VALUES(1, 'hospital', 'Old Hospital')")
             con.commit()
@@ -546,7 +554,7 @@ class AppTests(unittest.TestCase):
         with mock.patch.object(second.manager, "get", return_value=early):
             with self.assertRaises(InvalidAction):
                 second.manager.accept(1, donors[1])
-        self.assertEqual(manager.get(1).donor_id, donors[0].id)
+        self.assertEqual(manager.get(1).waiting, [donors[0].id])
         # An action on one copy can be undone on the other
         me = manager.user(manager.get(1).hospital_id)
         CommandHistory(db, manager).run(CancelRequest(manager, me, 1))
@@ -561,6 +569,299 @@ class AppTests(unittest.TestCase):
                 open_database()
             with self.assertRaises(RuntimeError):
                 create_app(self.app.manager.db)
+
+    # ---------- More than one donor per request ----------
+
+    def post_request(self, client, token, units, group="A+"):
+        client.post("/requests", data={
+            "csrf": token, "blood_group": group, "city": "Karachi",
+            "urgency": "Critical", "units": str(units), "strategy": "urgency"})
+
+    def alerted(self, rid=1):
+        """A logged-in browser for every donor who was alerted: (id, client, token)."""
+        rows = self.app.manager.db.query("SELECT u.id, u.email FROM matches m JOIN users u "
+                                         "ON u.id=m.donor_id WHERE m.request_id=? ORDER BY u.id", (rid,))
+        return [(row["id"], *self.login(row["email"])) for row in rows]
+
+    def test_every_unit_needs_its_own_donor(self):
+        manager, db = self.app.manager, self.app.manager.db
+        hospital, h = self.login("hospital@demo.test")
+        self.post_request(hospital, h, 2)
+        (id1, one, t1), (id2, two, t2), (id3, three, t3) = self.alerted()[:3]
+        act = lambda c, t, what, **more: c.post(f"/requests/1/{what}", data={"csrf": t, **more})
+
+        act(one, t1, "accept")
+        self.assertEqual(manager.get(1).state, "Open")  # one unit is still missing
+        act(one, t1, "accept")  # the same donor does not count twice
+        self.assertEqual(manager.get(1).waiting, [id1])
+        self.assertIn(b"1 of 2 units have a donor", hospital.get("/request/1").data)
+        supply = {row["group"]: row["needed"] for row in Insights(db, manager).supply()}
+        self.assertEqual(supply["A+"], 1)
+        act(two, t2, "accept")
+        self.assertEqual(manager.get(1).state, "Matched")
+        act(three, t3, "accept")  # full
+        self.assertEqual(manager.get(1).waiting, [id1, id2])
+        self.assertEqual(three.get("/request/1").status_code, 404)
+
+        # donors never see each other, not even in the download
+        for url in ("/request/1", "/activity", "/dashboard", "/export.csv"):
+            self.assertNotIn(manager.user(id2).name.encode(), one.get(url).data, url)
+
+        # the first donation does not finish the request, and only counts for that donor
+        before = manager.user(id2).donations
+        act(hospital, h, "fulfil")  # does not say which donor
+        self.assertEqual(manager.get(1).donated, [])
+        act(hospital, h, "fulfil", donor=id3)  # did not accept
+        self.assertEqual(manager.get(1).donated, [])
+        act(hospital, h, "fulfil", donor=id1)
+        self.assertEqual((manager.get(1).state, manager.get(1).donated), ("Matched", [id1]))
+        self.assertEqual(manager.user(id2).donations, before)
+        self.assertIn(b"Donation recorded", one.get("/request/1").data)
+        self.assertNotIn(b"Donation recorded", two.get("/request/1").data)
+        self.assertIn(b"Save time", two.get("/request/1").data)
+
+        # undo and do it again, then the second donation finishes the request
+        self.undo(hospital, h)
+        self.assertEqual((manager.get(1).state, manager.get(1).donated), ("Matched", []))
+        act(hospital, h, "fulfil", donor=id1)
+        act(hospital, h, "fulfil", donor=id2)
+        self.assertEqual(manager.get(1).state, "Fulfilled")
+        self.assertEqual(manager.user(id2).donations, before + 1)
+        self.assertIn(b"2 donors gave blood", hospital.get("/request/1").data)
+        self.assertNotIn(b"0300-", hospital.get("/request/1").data.split(b"Alerted donors")[1])
+
+    def test_a_donor_can_drop_out(self):
+        manager, db = self.app.manager, self.app.manager.db
+        hospital, h = self.login("hospital@demo.test")
+        self.post_request(hospital, h, 1)
+        (id1, one, t1), (id2, two, t2) = self.alerted()[:2]
+        count = lambda uid: db.one("SELECT COUNT(*) c FROM inbox WHERE user_id=?", (uid,))["c"]
+        one.post("/requests/1/accept", data={"csrf": t1})
+        two.post("/requests/1/drop", data={"csrf": t2, "donor": id1})  # not theirs
+        self.assertEqual(manager.get(1).waiting, [id1])
+        before = count(id2)
+        one.post("/requests/1/drop", data={"csrf": t1})
+        self.assertEqual((manager.get(1).state, manager.get(1).waiting), ("Open", []))
+        self.assertEqual(count(id2), before + 2)  # asked again, by SMS and email
+        # now the hospital takes a donor off
+        two.post("/requests/1/accept", data={"csrf": t2})
+        hospital.post("/requests/1/drop", data={"csrf": h, "donor": id2})
+        self.assertEqual(manager.get(1).state, "Open")
+        one.post("/requests/1/accept", data={"csrf": t1})  # changed their mind
+        self.assertEqual(manager.get(1).waiting, [id1])
+
+    def test_donor_picks_a_time(self):
+        db = self.app.manager.db
+        hospital, h = self.login("hospital@demo.test")
+        self.post_request(hospital, h, 1)
+        (id1, one, t1), (id2, two, t2) = self.alerted()[:2]
+        slot = free_slots()[1][1][0]
+        pick = lambda c, t, s: c.post("/requests/1/time", data={"csrf": t, "slot": s})
+        saved = lambda: [r["slot"] for r in db.query("SELECT slot FROM donations")]
+        pick(one, t1, slot)  # has not accepted yet
+        self.assertEqual(saved(), [])
+        one.post("/requests/1/accept", data={"csrf": t1})
+        for bad in ("", "x", "2020-01-01T09:00", slot[:11] + "03:00"):
+            pick(one, t1, bad)
+            self.assertEqual(saved(), [None], bad)
+        pick(two, t2, slot)
+        self.assertEqual(saved(), [None])
+        pick(one, t1, slot)
+        self.assertEqual(saved(), [slot])
+        self.assertIn(b"The hospital expects you on", one.get("/request/1").data)
+        self.assertIn(b"Coming on", hospital.get("/request/1").data)
+        self.assertIn("plans to come", hospital.get("/api/live").get_json()["inbox"][0]["message"])
+
+    def test_requests_with_one_saved_donor_are_converted(self):
+        db = self.app.manager.db
+        add = lambda units, state, donor: db.execute(
+            "INSERT INTO requests(hospital_id,blood_group,city,urgency,units,state,created,"
+            "donor_id) VALUES(2,'A+','Karachi','Normal',?,?,'2026-12-01T10:00',?)",
+            (units, state, donor))
+        for row in ((1, "Matched", 5), (3, "Matched", 5), (2, "Fulfilled", 5), (1, "Open", None)):
+            add(*row)
+        for _ in range(2):  # a second start changes nothing
+            manager = create_app(self.open()).manager
+            found = [(r.state, r.waiting, r.donated) for r in map(manager.get, (1, 2, 3, 4))]
+            self.assertEqual(found, [("Matched", [5], []), ("Open", [5], []),
+                                     ("Fulfilled", [], [5]), ("Open", [], [])])
+        # a donor who drops out does not come back at the next start
+        manager.drop(1, manager.user(5), 5)
+        self.assertEqual(create_app(self.open()).manager.get(1).waiting, [])
+
+    def test_shared_message_has_no_patient(self):
+        asker, a = self.login("donor@demo.test")
+        self.ask(asker, a)
+        hospital, h = self.login("hospital@demo.test")
+        self.assertNotIn(b"wa.me", hospital.get("/request/1").data)  # not confirmed yet
+        hospital.post("/requests/1/confirm", data={"csrf": h})
+        for client in (hospital, asker):
+            link = client.get("/request/1").data.split(b"https://wa.me/?text=")[1].split(b'"')[0]
+            self.assertIn(b"A%2B%20blood%20is%20needed", link)
+            self.assertNotIn(b"Zed", link)
+
+    # ---------- Email, passwords and profile ----------
+
+    MAIL = {"LIFELINK_MAIL_USER": "site@site.test", "LIFELINK_MAIL_PASSWORD": "x"}
+
+    def test_real_emails(self):
+        hospital, h = self.login("hospital@demo.test")
+        with mock.patch("smtplib.SMTP") as smtp:
+            self.post_request(hospital, h, 1)
+            smtp.assert_not_called()  # no settings, so nothing is sent
+            with mock.patch.dict(os.environ, {**self.MAIL, "LIFELINK_URL": "https://site.test"}):
+                server = smtp.return_value
+                server.__enter__.return_value = server  # "with server" gives itself
+                server.send_message.side_effect = [smtplib.SMTPRecipientsRefused({})] + [None] * 50
+                self.post_request(hospital, h, 1)
+                sent = [call.args[0] for call in server.send_message.call_args_list]
+                smtp.assert_called_once()  # one connection for all of them
+                server.starttls.assert_called_once()
+                self.assertEqual(sorted(mail["To"] for mail in sent), sorted(
+                    self.app.manager.user(donor[0]).email for donor in self.alerted(2)))
+                self.assertIn("https://site.test/request/2", sent[0].get_content())
+                # a mail server that is down does not break the page
+                smtp.side_effect = OSError
+                self.post_request(hospital, h, 1)
+        self.assertEqual(self.app.manager.get(3).state, "Open")
+
+    def test_forgotten_password(self):
+        client = self.app.test_client()
+        with mock.patch.dict(os.environ, self.MAIL), mock.patch("smtplib.SMTP") as smtp:
+            smtp.return_value.__enter__.return_value = smtp.return_value
+            self.send(client, "/forgot", email="nobody@demo.test")
+            smtp.assert_not_called()
+            for _ in range(5):
+                self.send(client, "/forgot", email="donor@demo.test")
+            calls = smtp.return_value.send_message.call_args_list
+            self.assertEqual(len(calls), 3)  # nobody can fill someone's mailbox
+            link = re.search(r"/reset/\S+", calls[0].args[0].get_content())[0]
+        self.assertEqual(client.get("/reset/wrong").location, "/forgot")
+        self.assertEqual(self.send(client, link, password="abc").status_code, 200)  # too short
+        self.assertEqual(self.send(client, link, password="new-secret").location, "/login")
+        self.assertEqual(client.get(link).location, "/forgot")  # works only once
+        for password, place in (("demo123", None), ("new-secret", "/dashboard")):
+            self.assertEqual(self.send(client, "/login", email="donor@demo.test",
+                                       password=password).location, place)
+        with mock.patch("lifelink.web.RESET_SECONDS", -1):
+            self.assertEqual(client.get(link).location, "/forgot")
+
+    def test_guessing_passwords_is_stopped(self):
+        client = self.app.test_client()
+        login = lambda password, email="donor@demo.test": self.send(
+            client, "/login", email=email, password=password)
+        for _ in range(4):
+            login("wrong")
+        self.assertEqual(login("demo123").location, "/dashboard")  # and forgets the mistakes
+        for _ in range(5):
+            self.assertEqual(login("wrong").status_code, 200)
+        self.assertEqual(login("demo123").status_code, 429)
+        self.assertEqual(login("demo123", "admin@demo.test").location, "/dashboard")
+        with mock.patch("lifelink.limits.MINUTES", 0):
+            self.assertEqual(login("demo123").location, "/dashboard")
+
+    def test_changing_details_and_password(self):
+        manager = self.app.manager
+        donor, d = self.login("donor@demo.test")
+        uid = manager.db.one("SELECT id FROM users WHERE email='donor@demo.test'")["id"]
+        save = lambda **f: donor.post("/profile", data={"csrf": d, **f})
+        for bad in (dict(name=" ", city="Lahore"), dict(name="X", city="Paris")):
+            save(**bad)
+            self.assertEqual(manager.user(uid).city, "Karachi")
+        save(name="New  Name", city="Lahore", phone="0311-1111111", role="admin", verified="1")
+        me = manager.user(uid)
+        self.assertEqual((me.name, me.city, me.phone, me.role, me.verified),
+                         ("New Name", "Lahore", "0311-1111111", "donor", False))
+        # a verified hospital cannot take another name
+        hospital, h = self.login("hospital@demo.test")
+        hospital.post("/profile", data={"csrf": h, "name": "Other", "city": "Lahore", "phone": "1"})
+        row = manager.db.one("SELECT * FROM users WHERE email='hospital@demo.test'")
+        self.assertEqual((row["name"], row["city"], row["phone"]),
+                         ("Aga Khan University Hospital", "Karachi", "1"))
+        change = lambda old, new: donor.post("/password", data={"csrf": d, "current": old, "new": new})
+        change("wrong", "secret-2")
+        change("demo123", "short")
+        change("demo123", "secret-2")
+        reply = self.send(self.app.test_client(), "/login", email="donor@demo.test", password="secret-2")
+        self.assertEqual(reply.location, "/dashboard")
+
+    # ---------- Reminder, location, map and Urdu ----------
+
+    def test_reminder_when_the_rest_is_over(self):
+        db = self.app.manager.db
+        ago = lambda days: (date.today() - timedelta(days=days)).isoformat()
+        for number, days in ((1, 90), (2, 89), (3, 200), (4, 91)):
+            db.execute("UPDATE users SET last_donation=? WHERE email=?",
+                       (ago(days), f"donor{number}@demo.test"))
+        db.execute("UPDATE users SET available=0 WHERE email='donor4@demo.test'")
+        client = self.app.test_client()
+        with mock.patch.dict(os.environ, {"CRON_SECRET": "abc"}):
+            for header in ({}, {"Authorization": "Bearer "}, {"Authorization": "Bearer abd"}):
+                self.assertEqual(client.get("/cron/daily", headers=header).status_code, 404)
+            for expected in (1, 0):  # only donor 1, and only once
+                reply = client.get("/cron/daily", headers={"Authorization": "Bearer abc"})
+                self.assertEqual(reply.get_json(), {"reminded": expected})
+        self.assertEqual(client.get("/cron/daily", headers={"Authorization": "Bearer "}).status_code, 404)
+        donor, _ = self.login("donor1@demo.test")
+        message = donor.get("/api/live").get_json()["inbox"][0]
+        self.assertIn("Your rest is over", message["message"])
+        self.assertEqual(donor.get(f"/alert/{message['id']}").location, "/activity")
+
+    def test_location_from_google_maps(self):
+        db = self.app.manager.db
+        hospital, h = self.login("hospital@demo.test")
+        saved = lambda: tuple(db.one("SELECT lat, lng FROM users WHERE email='hospital@demo.test'")[k]
+                              for k in ("lat", "lng"))
+        paste = lambda text: hospital.post("/location", data={"csrf": h, "spot": text}).status_code
+        for bad in ("", "24, 67", "hello", "31.5204, 74.3587", "https://maps.app.goo.gl/x"):
+            self.assertEqual(paste(bad), 302)
+            self.assertEqual(saved(), (None, None), bad)
+        self.assertEqual(paste(" 24.89210, 67.07430 "), 302)
+        self.assertEqual(saved(), (24.8921, 67.0743))
+
+    def test_map(self):
+        hospital, h = self.login("hospital@demo.test")
+        self.post_request(hospital, h, 3)
+        self.assertEqual(self.app.test_client().get("/map").location, "/start")
+        for email, linked in (("hospital@demo.test", True), ("donor6@demo.test", False)):
+            page = self.login(email)[0].get("/map").data
+            self.assertIn(b"A+: 3 units", page)
+            self.assertEqual(b'href="/request/1"' in page, linked, email)
+            self.assertNotIn(b"0300-", page)
+        self.assertNotIn(b"Services Hospital", page)  # not verified
+
+    def test_urdu(self):
+        client, token = self.login("donor@demo.test")
+        english = client.get("/dashboard").data.decode()
+        self.assertIn('<html lang="en">', english)
+        reply = client.post("/language", data={"csrf": token, "to": "ur", "back": "/dashboard"})
+        self.assertEqual(reply.location, "/dashboard")
+        page = client.get("/dashboard").data.decode()
+        self.assertIn('<html lang="ur" dir="rtl">', page)
+        self.assertIn("السلام علیکم، Demo Donor", page)
+        self.assertIn("\u2066O-\u2069", page)  # never shown as "-O"
+        # what a form sends stays the same in both languages
+        fields = lambda html: re.findall(r'(?:name|value|action|href)="([^"]*)"',
+                                         html.split("<main")[1].split("</main>")[0])
+        for url in ("/ask", "/profile"):
+            urdu = client.get(url).data.decode()
+            client.set_cookie("language", "en")
+            self.assertEqual(fields(urdu), fields(client.get(url).data.decode()), url)
+            client.set_cookie("language", "ur")
+        for bad in ("//evil.test", "https://evil.test", "/\\evil.test"):
+            reply = client.post("/language", data={"csrf": token, "to": "ur", "back": bad})
+            self.assertEqual(reply.location, "/", bad)
+        # a name with HTML in it stays harmless
+        self.app.manager.db.execute("UPDATE users SET name='<b>x</b>' WHERE email='donor@demo.test'")
+        self.assertNotIn("<b>x</b>", client.get("/dashboard").data.decode())
+
+    def test_urdu_patterns_have_the_right_parts(self):
+        for pattern, sentence in PATTERNS:
+            parts = re.compile(pattern).groups
+            used = {int(n) for n in re.findall(r"\{(\d)\}", sentence)}
+            self.assertLessEqual(used, set(range(parts)), pattern)
+        self.assertEqual(translate("Request #12 (O-, Lahore) is now: Donor found"),
+                         "درخواست \u2066#12\u2069 (\u2066O-\u2069، لاہور) کی صورتحال: ڈونر مل گیا")
 
 
 if __name__ == "__main__":

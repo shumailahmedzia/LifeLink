@@ -137,8 +137,11 @@ def load_sample_activity(db, manager):
         """Adds a request that already ended, with the donors who were alerted."""
         rid = db.execute(
             "INSERT INTO requests(hospital_id,blood_group,city,urgency,units,state,"
-            "donor_id,created) VALUES(?,?,?,?,1,?,?,?)",
-            (hospital.id, group, city, urgency, state, donor_id, ago(days)))
+            "created) VALUES(?,?,?,?,1,?,?)",
+            (hospital.id, group, city, urgency, state, ago(days)))
+        if donor_id:
+            db.execute("INSERT INTO donations(request_id,donor_id,done) VALUES(?,?,1)",
+                       (rid, donor_id))
         near = [d.id for d in manager.donors() if d.blood_group in COMPATIBLE[group]
                 and distance_km(d.city, city) <= 200][:5]
         # A set, so a donor is never added twice. None means nobody donated.

@@ -99,12 +99,13 @@
       {% if r.urgency=='Critical' and r.state in ['Pending','Open','Matched'] %}<span class="tag crit">Critical</span>{% endif %}
       <p class="muted">
       {%- if r.state=='Open' and role=='donor' %}{{ 'Compatible with your blood group.' if can else 'Compatible, but you are not currently eligible.' }}
+      {%- elif r.state=='Open' and r.found %}{{ r.found }} of {{ r.units }} units have a donor{{ ': ' ~ r.donor if r.donor }}.
       {%- elif r.state=='Open' and r.alerted %}{{ plural(r.alerted, 'donor') }} notified. Waiting for one to accept.
       {%- elif r.state=='Pending' %}{{ r.requester }} asked for this. {{ 'Check it against your records. Donors are not alerted until you confirm.' if role=='hospital' else 'Waiting for the hospital to confirm.' }}
       {%- elif r.state=='Declined' %}Closed before the hospital confirmed it. No donor was alerted.
       {%- elif r.state=='Open' %}No eligible donor found.
-      {%- elif r.state=='Matched' and role=='donor' %}Accepted. Contact the hospital to arrange a time.
-      {%- elif r.state=='Matched' %}{{ r.donor }} accepted. Mark it completed after the donation.
+      {%- elif r.state=='Matched' and role=='donor' %}{{ 'You are expected on ' ~ r.slot|when ~ '.' if r.slot else 'Accepted. Choose when you will come.' }}
+      {%- elif r.state=='Matched' %}{{ r.donor }} accepted. Mark each donation as done afterwards.
       {%- elif r.state=='Fulfilled' %}The donation is complete.
       {%- else %}Closed without a donation.{% endif %}</p>
     </div>

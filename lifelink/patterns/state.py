@@ -5,6 +5,8 @@
     Declined   Cancelled   Cancelled
 
 A hospital's own request starts at Open. A donor's request starts at Pending.
+It stays Open until every unit has a donor, and is Fulfilled when all have donated.
+When a donor drops out, a Matched request goes back to Open.
 """
 
 
@@ -22,8 +24,11 @@ class RequestState:
     def accept(self, request, donor_id):
         raise InvalidAction(f"Cannot accept a {self.name} request")
 
-    def fulfil(self, request):
+    def fulfil(self, request, donor_id):
         raise InvalidAction(f"Cannot fulfil a {self.name} request")
+
+    def drop(self, request, donor_id):
+        raise InvalidAction(f"Cannot change the donors of a {self.name} request")
 
     def cancel(self, request):
         raise InvalidAction(f"Cannot cancel a {self.name} request")
@@ -40,27 +45,45 @@ class Pending(RequestState):
         request.set_state(Declined())
 
 
-class Open(RequestState):
-    """Donors were alerted and we are waiting for one to accept."""
+class Active(RequestState):
+    """What Open and Matched have in common: donors may give, drop out or be let go."""
+
+    @staticmethod
+    def _take(request, donor_id):
+        """Takes a donor off the waiting list."""
+        if donor_id not in request.waiting:
+            raise InvalidAction("This donor is not waiting to donate")
+        request.waiting.remove(donor_id)
+
+    def fulfil(self, request, donor_id):
+        self._take(request, donor_id)
+        request.donated.append(donor_id)
+        if len(request.donated) >= request.units:
+            request.set_state(Fulfilled())
+
+    def drop(self, request, donor_id):
+        self._take(request, donor_id)
+        request.set_state(Open())  # this unit needs a new donor
+
+    def cancel(self, request):
+        request.set_state(Cancelled())
+
+
+class Open(Active):
+    """Donors were alerted, and some units still need a donor."""
     name = "Open"
 
     def accept(self, request, donor_id):
-        request.donor_id = donor_id
-        request.set_state(Matched())
+        if donor_id in request.waiting + request.donated:
+            raise InvalidAction("You already accepted this request")
+        request.waiting.append(donor_id)
+        if request.found >= request.units:
+            request.set_state(Matched())
 
-    def cancel(self, request):
-        request.set_state(Cancelled())
 
-
-class Matched(RequestState):
-    """A donor accepted. The donation has not happened yet."""
+class Matched(Active):
+    """Every unit has a donor. Not all of them have donated yet."""
     name = "Matched"
-
-    def fulfil(self, request):
-        request.set_state(Fulfilled())
-
-    def cancel(self, request):
-        request.set_state(Cancelled())
 
 
 # The last three are final. They add no methods, so every action is refused.

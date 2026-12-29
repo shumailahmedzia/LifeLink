@@ -147,3 +147,14 @@
     padding: 28px 24px;
   }
 }
+
+.speak { margin: -4px 0 16px; }
+
+.speak button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

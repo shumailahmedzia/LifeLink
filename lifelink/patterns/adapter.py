@@ -2,7 +2,8 @@
 
 The SMS and email services have different methods. Each adapter wraps one of
 them, so the rest of the app only needs to know send(user, message, request_id).
-Both services are simulated: messages are stored, nothing is really sent.
+SMS is simulated: the message is stored, but nothing is really sent. Emails are sent
+when the site has the settings for it (see mail.py).
 """
 from abc import ABC, abstractmethod
 from datetime import datetime
@@ -29,12 +30,15 @@ class SmsGateway:
 
 
 class MailService:
-    def __init__(self, db):
+    def __init__(self, db, outbox):
         self.db = db
+        self.outbox = outbox
 
     def deliver(self, recipient_id, address, subject, body, request_id):
         _store(self.db, recipient_id, f"Email to {address}", f"{subject}: {body}",
                request_id)
+        self.outbox.add(address, subject, body,
+                        f"/request/{request_id}" if request_id else "/dashboard")
 
 
 # ---------- The adapters ----------
@@ -43,7 +47,7 @@ class NotificationSender(ABC):
     """What the rest of the app expects from every channel."""
 
     @abstractmethod
-    def send(self, user, message, request_id):
+    def send(self, user, message, request_id=None):
         ...
 
 
@@ -53,7 +57,7 @@ class SmsAdapter(NotificationSender):
     def __init__(self, gateway):
         self.gateway = gateway
 
-    def send(self, user, message, request_id):
+    def send(self, user, message, request_id=None):
         self.gateway.send_sms(user.phone, message, user.id, request_id)
 
 
@@ -63,5 +67,5 @@ class EmailAdapter(NotificationSender):
     def __init__(self, service):
         self.service = service
 
-    def send(self, user, message, request_id):
+    def send(self, user, message, request_id=None):
         self.service.deliver(user.id, user.email, "LifeLink alert", message, request_id)

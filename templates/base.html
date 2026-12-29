@@ -8,11 +8,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LifeLink</title>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=33">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/story.css' if story else 'css/style.css') }}?v=34">
 {% if not story %}<script>
 try { document.documentElement.dataset.theme = localStorage.theme || "light"; } catch (e) {}
 </script>{% endif %}
 {% block head %}{% endblock %}
+{% if in_urdu %}<link rel="stylesheet" href="{{ url_for('static', filename='css/urdu.css') }}?v=1">{% endif %}
 </head>
 {% from "_parts.html" import icon %}
 <body class="{% block body %}app{% endblock %}{{ '' if (me and not entry) or story else ' public' }}">
@@ -26,6 +27,8 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
       <label class="switcher"><span>Account</span><select id="account" name="role">
         {% for role in my_roles %}<option value="{{ role }}" {{ 'selected' if role==me.role }}>{{ role|capitalize }}</option>{% endfor %}
       </select></label></form>{% endif %}{% endset %}
+{# Changes between English and Urdu, and comes back to this page #}
+{% set language %}<form method="post" action="/language"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ request.path }}"><button class="iconbtn lang" name="to" value="{{ 'en' if in_urdu else 'ur' }}" lang="{{ 'en' if in_urdu else 'ur' }}" title="{{ 'English' if in_urdu else 'اردو' }}">{{ 'EN' if in_urdu else 'اردو' }}</button></form>{% endset %}
 {% set theme %}<button class="iconbtn" id="theme" aria-label="Switch between light and dark">{{ icon('moon') }}</button>{% endset %}
 {% if me and not entry %}
 {# The menu on the left. Each role gets its own items: (key, address, text, icon). #}
@@ -35,13 +38,13 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
     {% set home = ('home','/dashboard','Dashboard','home') %}{% set guide = ('guide','/guide','Blood compatibility','book') %}
     {% set top = ('heroes','/heroes','Top donors','trophy') %}{% set profile = ('me','/profile','Profile','user') %}{% set about = ('story','/','Our story','play') %}
     {% if me.role=='donor' %}
-      {% set main = [home, ('activity','/activity','Requests for me','list'), ('ask','/ask','Ask for blood','plus'), ('eligibility','/eligibility','Can I donate?','heart'), profile] %}
+      {% set main = [home, ('activity','/activity','Requests for me','list'), ('map','/map','Map','map'), ('ask','/ask','Ask for blood','plus'), ('eligibility','/eligibility','Can I donate?','heart'), profile] %}
       {% set more = [guide, top, about] %}
     {% elif me.role=='hospital' %}
-      {% set main = [home] + ([('new','/new','New request','plus')] if me.verified else []) + [('activity','/activity','My requests','list'), ('find','/find','Find donors','search'), ('reports','/reports','Reports','chart')] %}
+      {% set main = [home] + ([('new','/new','New request','plus')] if me.verified else []) + [('activity','/activity','My requests','list'), ('find','/find','Find donors','search'), ('map','/map','Map','map'), ('reports','/reports','Reports','chart')] %}
       {% set more = [guide, profile, about] %}
     {% else %}
-      {% set main = [home, ('hospitals','/hospitals','Hospitals','hospital'), ('activity','/activity','All requests','list'), ('find','/find','Donors','users'), ('reports','/reports','Reports','chart')] %}
+      {% set main = [home, ('hospitals','/hospitals','Hospitals','hospital'), ('activity','/activity','All requests','list'), ('find','/find','Donors','users'), ('map','/map','Map','map'), ('reports','/reports','Reports','chart')] %}
       {% set more = [top, guide, profile, about] %}
     {% endif %}
     {# The page sets "tab", and the item with the same key is highlighted #}
@@ -52,6 +55,7 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
   <div class="side-tools">
     {{ switcher }}
     {{ theme }}
+    {{ language }}
     <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost small">Log out</button></form>
   </div>
 </aside>
@@ -70,7 +74,7 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
     {% else %}<a class="logo" href="/"><img class="mark" src="{{ url_for('static', filename='img/drop.svg') }}" alt=""><span>Life<b>Link</b></span></a>
     <nav class="public-nav" aria-label="Main"><a href="/guide">Blood compatibility</a><a href="/eligibility">Can I donate?</a><a href="/">Our story</a></nav>
     <span class="grow"></span>
-    {{ theme }}<a class="btn small" href="/login">Log in</a>{% endif %}
+    {{ language }}{{ theme }}<a class="btn small" href="/login">Log in</a>{% endif %}
   </header>{% endif %}
   <main id="main" class="{{ 'entry' if entry else 'wrap' }}">{{ self.content() }}</main>
 </div>
@@ -85,6 +89,8 @@ try { document.documentElement.dataset.theme = localStorage.theme || "light"; } 
 {% endif %}
 {# Pages are drawn with self.content() above. This only tells Jinja that the block exists. #}
 {% if false %}{% block content %}{% endblock %}{% endif %}
+{% if in_urdu %}<script>const URDU = {{ urdu|tojson }};</script>
+<script src="{{ url_for('static', filename='js/urdu.js') }}?v=1"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

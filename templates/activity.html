@@ -17,7 +17,7 @@
       </div>
       <div class="fields">
         <label class="grow"><span class="sr">Search requests</span><input type="search" id="find-text" placeholder="Search group, city, hospital or number" autocomplete="off"></label>
-        <label><span class="sr">Urgency</span><select id="find-urgency"><option value="">Any urgency</option><option>Critical</option><option>Normal</option></select></label>
+        <label><span class="sr">Urgency</span><select id="find-urgency"><option value="">Any urgency</option><option value="Critical">Critical</option><option value="Normal">Normal</option></select></label>
       </div>
       <p class="result"><span id="result" role="status"></span> <button type="button" class="clear link" id="clear" hidden>Clear filters</button></p>
     </div>
@@ -29,7 +29,7 @@
       <tr data-state="{{ r.state }}" data-urgency="{{ r.urgency }}" data-text="#{{ r.id }} {{ r.blood_group }} {{ r.city }} {{ r.hospital }} {{ (r.donor or '') if me.role!='donor' }}">
         <td class="c-group"><span class="blood">{{ r.blood_group }}</span> <small>#{{ r.id }}</small></td>
         <td class="c-place">{% if me.role=='hospital' %}{{ r.city }}{% else %}{{ r.hospital }}<small>{{ r.city }}</small>{% endif %}</td>
-        <td data-label="Units">{{ r.units }}</td>
+        <td data-label="Units">{{ r.found ~ ' of ' ~ r.units if r.units > 1 and r.found and me.role!='donor' else r.units }}</td>
         <td data-label="Urgency">{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% else %}{{ r.urgency }}{% endif %}</td>
         <td class="c-state"><span class="tag {{ r.state }}">{{ r.state|status }}</span></td>
         <td data-label="Posted">{{ r.created|when }}</td>

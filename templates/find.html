@@ -19,7 +19,7 @@
     <p class="muted" id="resting" hidden></p>
     <div class="filters">
       <label>Name<input type="search" id="name" placeholder="Search by name" autocomplete="off"></label>
-      <label>City<select id="city"><option value="">All cities</option>{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></label>
+      <label>City<select id="city"><option value="">All cities</option>{% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></label>
       <button type="button" class="btn ghost" id="clear" hidden>Clear filters</button>
     </div>
     <div id="list" class="donors"></div>
@@ -32,4 +32,4 @@ const FIND = {groups: {{ groups|tojson }}, donors: {{ donors|tojson }}, compatib
               hospital: {{ (me.role=='hospital' and me.verified)|tojson }}};
 </script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/find.js') }}?v=11"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/find.js') }}?v=12"></script>{% endblock %}

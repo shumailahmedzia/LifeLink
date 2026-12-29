@@ -23,9 +23,12 @@ classDiagram
     +ask()
     +confirm()
     +accept()
+    +pick_time()
+    +drop()
     +fulfil()
     +cancel()
     +restore()
+    +remind_rested()
   }
   RequestManager --> BloodRequest : manages
   RequestManager --> UserFactory
@@ -46,6 +49,8 @@ classDiagram
   Command <|-- CreateRequest
   Command <|-- AskForBlood
   Command <|-- ConfirmRequest
+  Command <|-- PickTime
+  Command <|-- DropDonor
   Command <|-- UndoableCommand
   UndoableCommand <|-- AcceptRequest
   UndoableCommand <|-- FulfilRequest
@@ -54,15 +59,22 @@ classDiagram
   class RequestState {
     <<abstract>>
     +confirm()
-    +accept()
-    +fulfil()
+    +accept(donor)
+    +fulfil(donor)
+    +drop(donor)
     +cancel()
+  }
+  class BloodRequest {
+    +units
+    +waiting donors
+    +donated donors
   }
   BloodRequest --> RequestState
   RequestState <|-- Pending
   RequestState <|-- Declined
-  RequestState <|-- Open
-  RequestState <|-- Matched
+  RequestState <|-- Active
+  Active <|-- Open
+  Active <|-- Matched
   RequestState <|-- Fulfilled
   RequestState <|-- Cancelled
 
@@ -93,4 +105,5 @@ classDiagram
   NotificationSender <|-- EmailAdapter
   SmsAdapter --> SmsGateway : adapts
   EmailAdapter --> MailService : adapts
+  MailService --> Outbox : real emails
   RequestManager --> NotificationSender : alerts

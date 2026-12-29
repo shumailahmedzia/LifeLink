@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Asks for a link to choose a new password #}
+{% block content %}
+<div class="auth">
+  <h1>Forgot your password?</h1>
+  {% if works %}<p class="muted">Enter your email and we will send you a link to choose a new one.</p>
+  <form method="post" class="card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Email<input type="email" name="email" autocomplete="username" required></label>
+    <button class="btn">Send the link</button>
+  </form>
+  {% if local %}<p class="muted">On your own computer, the link is also shown in the window where LifeLink runs, unless email is set up.</p>{% endif %}
+  {% else %}<p class="muted">This site cannot send emails yet. Please ask the person who runs it.</p>{% endif %}
+  <p><a class="link" href="/login">Back to log in</a></p>
+</div>
+{% endblock %}

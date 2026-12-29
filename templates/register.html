@@ -13,9 +13,9 @@
     <label>Name<input name="name" value="{{ typed.name }}" autocomplete="name" required></label>
     <label>Email<input type="email" name="email" value="{{ typed.email }}" autocomplete="username" required></label>
     <label>Password (at least 6 characters)<input type="password" name="password" minlength="6" autocomplete="new-password" required></label>
-    <label>City<select name="city">{% for c in cities %}<option {{ 'selected' if c==typed.city }}>{{ c }}</option>{% endfor %}</select></label>
+    <label>City<select name="city">{% for c in cities %}<option value="{{ c }}" {{ 'selected' if c==typed.city }}>{{ c }}</option>{% endfor %}</select></label>
     <label>Phone<input type="tel" name="phone" value="{{ typed.phone }}" autocomplete="tel"></label>
-    <label id="group">Blood group<select name="blood_group" id="blood"><option value="">Choose…</option>{% for g in groups %}<option {{ 'selected' if g==typed.blood_group }}>{{ g }}</option>{% endfor %}</select></label>
+    <label id="group">Blood group<select name="blood_group" id="blood"><option value="">Choose…</option>{% for g in groups %}<option value="{{ g }}" {{ 'selected' if g==typed.blood_group }}>{{ g }}</option>{% endfor %}</select></label>
     <button class="btn">Create account</button>
   </form>
   <p>Already have an account? <a class="link" href="/login">Log in</a></p>

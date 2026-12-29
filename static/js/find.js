@@ -7,7 +7,7 @@ const state = {group: "A+", city: "", name: ""};
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // ["A+", "B+", "O+"] becomes "A+, B+, and O+"
-const listed = names => new Intl.ListFormat("en", {type: "conjunction"}).format(names);
+const listed = names => new Intl.ListFormat(document.documentElement.lang, {type: "conjunction"}).format(names);
 // The donor groups that can give to the chosen patient group, in the usual order
 const canGive = () => FIND.groups.filter(group => FIND.compatible[state.group].includes(group));
 

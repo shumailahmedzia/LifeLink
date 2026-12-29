@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# The way into the app: log in or sign up. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=28">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=29">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
 <section class="brand">
@@ -13,6 +13,8 @@
 <section class="access">
   <div>
     <h2>Welcome</h2>
+    {# Changes the language of every page #}
+    <form method="post" action="/language" class="speak"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="/start"><button class="link" name="to" value="{{ 'en' if in_urdu else 'ur' }}" lang="{{ 'en' if in_urdu else 'ur' }}">{{ 'Read this in English' if in_urdu else 'اردو میں پڑھیں' }}</button></form>
     <a href="/login">{{ icon('user') }}<span><b>Log in</b><small>I already have an account</small></span>{{ icon('arrow') }}</a>
     <a href="/register">{{ icon('plus') }}<span><b>Create an account</b><small>For donors and hospitals</small></span>{{ icon('arrow') }}</a>
   </div>

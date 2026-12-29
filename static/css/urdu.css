@@ -1,0 +1,77 @@
+/* Only on Urdu pages. The page runs from right to left (dir="rtl"), and these rules turn
+   around the few places where the other files say "left" or "right". */
+
+:root {
+  --urdu: "Noto Naskh Arabic","Segoe UI","Geeza Pro",Tahoma,sans-serif;
+  --display: "Dela Gothic One","Noto Naskh Arabic","Segoe UI","Geeza Pro",Tahoma,sans-serif;
+}
+
+body { font-family: "Schibsted Grotesk",var(--urdu); line-height: 1.7; }
+
+:is(h1,h2,h3) {
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+/* Blood groups, numbers and fields for English text keep their own direction */
+:is(.blood,.hub,.wheel button,.picker span,.matrix button,.bag b,.emblem) { direction: ltr; }
+:is(input[type=email],input[type=password],input[type=tel],input[name=spot],kbd) {
+  direction: ltr;
+  text-align: right;
+}
+
+[dir=rtl] :is(select,.switcher select) {
+  padding-right: 14px;
+  padding-left: 38px;
+  background-position: left 14px center;
+}
+
+[dir=rtl] :is(th,td,.searchbtn,.identity .contact,.availability) { text-align: right; }
+[dir=rtl] :is(th,td):first-child { padding-left: 10px; padding-right: 0; }
+[dir=rtl] :is(th,td):last-child { padding-right: 10px; padding-left: 0; }
+[dir=rtl] .skip { left: auto; right: -999px; }
+[dir=rtl] .skip:focus { right: 12px; }
+[dir=rtl] .tag::before { margin-right: 0!important; margin-left: 7px; }
+[dir=rtl] .public-nav { margin-left: 0; margin-right: 16px; }
+[dir=rtl] .popover { right: auto; left: 0; }
+[dir=rtl] .toasts { right: auto; left: 24px; }
+[dir=rtl] .option span { padding: 12px 42px 12px 14px; }
+[dir=rtl] .option span::before { left: auto; right: 14px; }
+[dir=rtl] .requests b { margin-right: 0; margin-left: 8px; }
+[dir=rtl] .steps li { padding: 0 30px 18px 0; }
+[dir=rtl] .steps li::before { left: auto; right: 0; }
+[dir=rtl] .steps li:not(:last-child)::after { left: auto; right: 8px; }
+[dir=rtl] .timeline li+li::before { right: auto; left: 50%; }
+[dir=rtl] .how-close { right: auto; left: 14px; }
+[dir=rtl] .access .icon:last-child { transform: scaleX(-1); }
+[dir=rtl] .wheel { direction: ltr; }
+
+/* The certificate and the chart keep the order they were drawn in */
+[dir=rtl] .chart { direction: ltr; }
+
+@media(max-width:900px) {
+  [dir=rtl] .side {
+    left: auto;
+    right: 0;
+    transform: translateX(100%);
+  }
+
+  [dir=rtl] .side.open { transform: none; }
+}
+
+@media(max-width:760px) {
+  [dir=rtl] .timeline li { text-align: right; }
+
+  [dir=rtl] .timeline li+li::before {
+    left: auto;
+    right: 17px;
+  }
+
+  [dir=rtl] .stack td { text-align: left; padding: 4px 0; }
+  [dir=rtl] .people .accepted>small { margin-left: 0; margin-right: 60px; }
+}
+
+/* The landing page keeps its layout. Only the texts run from right to left. */
+.story .copy :is(h1,h2,p) { unicode-bidi: plaintext; text-align: left; }
+.story :is(h1,h2) { line-height: 1.4; }

@@ -26,4 +26,4 @@
 {# Hands the data from Python to guide.js #}
 <script>const GUIDE = {groups: {{ groups|tojson }}, side: {{ ('patient' if me and me.role=='hospital' else 'donor')|tojson }}, mine: {{ (me.blood_group if me and me.role=='donor' else 'O-')|tojson }}};</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=11"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/guide.js') }}?v=12"></script>{% endblock %}

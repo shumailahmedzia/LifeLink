@@ -15,7 +15,7 @@
       <div class="stepper"><button type="button" data-step="-1" aria-label="Fewer units">−</button>
       <input type="number" name="units" id="units" value="1" min="1" max="10" required>
       <button type="button" data-step="1" aria-label="More units">+</button></div></div>
-    <label>City<select name="city">{% for c in cities %}<option {{ 'selected' if c==picked_city }}>{{ c }}</option>{% endfor %}</select></label>
+    <label>City<select name="city">{% for c in cities %}<option value="{{ c }}" {{ 'selected' if c==picked_city }}>{{ c }}</option>{% endfor %}</select></label>
   </div>
   {% set reach = {'Normal':'Within 200 km', 'Critical':'Within 1,500 km'} %}
   <fieldset><legend>Urgency</legend>
