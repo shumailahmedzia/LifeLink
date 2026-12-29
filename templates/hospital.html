@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# The hospital's home page #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=25">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}">{% endblock %}
 {% from "_parts.html" import icon %}
 {% from "_dash.html" import request_list, tile, how, status_panel, supply_panel, trend_panel %}
 {% block content %}
@@ -33,4 +33,4 @@
 {{ supply_panel(supply) }}
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}?v=9"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}"></script>{% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# A donor asks for blood. The hospital must confirm it before donors are alerted. #}
 {% from "_parts.html" import icon %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}?v=27">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}">{% endblock %}
 {% block content %}
 {% set waiting = asked|selectattr('state','equalto','Pending')|first %}
 <div class="head"><div><h1>Ask for blood</h1><p class="muted">For you or someone close to you. The hospital confirms the need, then matching donors are alerted.</p></div></div>
@@ -43,4 +43,4 @@
 </aside>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/location.js') }}?v=2"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/location.js') }}"></script>{% endblock %}

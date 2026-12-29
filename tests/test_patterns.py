@@ -199,11 +199,25 @@ class AppTests(unittest.TestCase):
         other, _ = self.login("donor1@demo.test")
         self.assertEqual(other.get("/request/1").status_code, 404)
 
+    def test_browsers_keep_files_until_they_change(self):
+        client = self.app.test_client()
+        page = client.get("/start").get_data(as_text=True)
+        address = re.search(r'/static/css/style\.css\?v=\w+', page)[0]
+        self.assertIn("immutable", client.get(address).headers["Cache-Control"])
+        # An address without the right version may be an old one, so it is not kept
+        for old in ("/static/css/style.css", "/static/css/style.css?v=1"):
+            self.assertNotIn("immutable", client.get(old).headers.get("Cache-Control", ""))
+        self.assertNotIn("Set-Cookie", client.get(address).headers)
+        # The landing page shows its first screen without asking for more files
+        landing = client.get("/").get_data(as_text=True)
+        self.assertIn('src="data:image/webp;base64,', landing)
+        self.assertNotIn('rel="stylesheet"', landing)
+
     def test_pages_and_protection(self):
         client = self.app.test_client()
         for url in ("/", "/start", "/login", "/register"):
             self.assertEqual(client.get(url).status_code, 200)
-        self.assertIn(b"One drop.", client.get("/").data)  # the story is the landing page
+        self.assertIn(b"Oxygen in motion", client.get("/").data)  # the landing page
         self.assertIn(b'href="/start"', client.get("/").data)
         self.assertEqual(client.get("/story").location, "/")
         self.assertEqual(client.get("/dashboard").location, "/start")

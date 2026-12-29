@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# "Can I donate?" The answers are checked by eligibility.js and never leave the browser. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=26">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}">{% endblock %}
 {% block content %}
 {% from "_parts.html" import icon %}
 <div class="head"><div><h1>Can I donate?</h1><p class="muted">Five quick questions. Your answers are not saved.</p></div></div>
@@ -21,4 +21,4 @@
   <p class="muted">This is a simple guide, not medical advice. Hospital staff make the final decision.</p></section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/eligibility.js') }}?v=9"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/eligibility.js') }}"></script>{% endblock %}

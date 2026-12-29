@@ -8,36 +8,45 @@ they only use what both understand.
 WORDS = {
     # ---------- Landing page ----------
     "Open app": "ایپ کھولیں",
-    "One drop.": "ایک قطرہ۔",
-    "One life.": "ایک زندگی۔",
-    "Follow a drop of blood from a donor to the person who needs it.":
-        "خون کے ایک قطرے کا سفر دیکھیں، ڈونر سے اُس شخص تک جسے اس کی ضرورت ہے۔",
+    "The journey of a blood donation": "خون کے عطیے کا سفر",
+    "Give life.": "زندگی دیں۔",
+    "One donation can help save more than one life.":
+        "ایک عطیہ ایک سے زیادہ جانیں بچا سکتا ہے۔",
+    "Inside the bloodstream": "خون کی گردش کے اندر",
+    "Oxygen in motion": "آکسیجن کا سفر",
+    "Red blood cells carry oxygen from your lungs to the rest of your body. Donated cells can do the same for someone who has lost blood.":
+        "خون کے سرخ خلیے پھیپھڑوں سے آکسیجن لے کر پورے جسم تک پہنچاتے ہیں۔ عطیہ کیے گئے خلیے یہی کام اُس شخص کے لیے کر سکتے ہیں جس کا خون بہہ گیا ہو۔",
+    "Whole blood collection": "خون کا عطیہ",
+    "ml": "ملی لیٹر",
+    "A typical donation in many countries is 450 ml. Blood banks can separate it into red cells, platelets and plasma for different patients.":
+        "بہت سے ممالک میں ایک عطیہ عموماً 450 ملی لیٹر ہوتا ہے۔ بلڈ بینک اس سے سرخ خلیے، پلیٹ لیٹس اور پلازما الگ کر کے مختلف مریضوں کو دے سکتے ہیں۔",
+    "The recipient": "مریض",
+    "Another heartbeat": "ایک اور دھڑکن",
+    "Your donation could help a mother after childbirth, a patient in surgery or someone being treated for cancer.":
+        "آپ کا عطیہ زچگی کے بعد کسی ماں، آپریشن کے مریض یا کینسر کا علاج کروانے والے کے کام آ سکتا ہے۔",
     "Donate": "خون دیں",
     "Request blood": "خون مانگیں",
-    "Scroll": "نیچے جائیں",
-    "Who can help whom?": "کون کس کی مدد کر سکتا ہے؟",
-    "Pick the patient's blood group.": "مریض کا بلڈ گروپ چنیں۔",
-    "These donors can give:": "یہ ڈونرز خون دے سکتے ہیں:",
-    "Heroes are close.": "ہیرو قریب ہی ہیں۔",
-    "Every minute counts.": "ہر منٹ قیمتی ہے۔",
-    "Follow a request from the first call to the patient.":
-        "ایک درخواست کو شروع سے مریض تک پہنچتے دیکھیں۔",
-    "Follow a request from the first call to the patient. The latest one is at:":
-        "ایک درخواست کو شروع سے مریض تک پہنچتے دیکھیں۔ تازہ ترین درخواست کی صورتحال:",
-    "A hospital asks for blood": "ہسپتال خون مانگتا ہے",
-    "A donor accepts": "ایک ڈونر قبول کرتا ہے",
-    "The patient gets it": "مریض کو خون ملتا ہے",
-    "A new morning.": "ایک نئی صبح۔",
-    "donors": "ڈونرز",
-    "open requests": "کھلی درخواستیں",
-    "completed": "مکمل",
-    "Become part of the story": "اس کہانی کا حصہ بنیں",
+    "Scroll to explore": "نیچے جائیں",
+    "The donation": "عطیہ",
+    "Get started": "شروع کریں",
+    "Jump to a scene": "کسی منظر پر جائیں",
+    "The drop": "قطرہ",
+    "The bloodstream": "خون کی گردش",
+    "The blood bag": "خون کا بیگ",
+    "The heart": "دل",
+    "Sound off": "آواز بند",
+    "Sound on": "آواز چالو",
 
     # ---------- Log in, sign up, password ----------
     "Skip to content": "مواد پر جائیں",
     "Blood donation network": "خون کے عطیے کا نیٹ ورک",
     "Hospitals ask for blood. Matching donors nearby are alerted.":
         "ہسپتال خون مانگتے ہیں۔ قریب کے موزوں ڈونرز کو اطلاع ملتی ہے۔",
+    "donors": "ڈونرز",
+    "Scroll": "نیچے جائیں",
+    "A donor accepts": "ایک ڈونر قبول کرتا ہے",
+    "open requests": "کھلی درخواستیں",
+    "completed": "مکمل",
     "verified hospitals": "تصدیق شدہ ہسپتال",
     "completed requests": "مکمل درخواستیں",
     "Welcome": "خوش آمدید",

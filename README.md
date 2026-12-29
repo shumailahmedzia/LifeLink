@@ -70,6 +70,6 @@ each time `main` changes on GitHub.
     lifelink/mail.py    real emails
     lifelink/urdu.py    the Urdu version of the pages
     lifelink/insights.py figures for dashboards and leaderboard
-    templates/, static/ interface and parallax
+    templates/, static/ interface and landing page
     docs/               report and UML diagrams
     tests/              automated tests

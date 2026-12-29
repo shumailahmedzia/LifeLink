@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# Verified hospitals and what they need. map.js draws it with Leaflet (static/vendor). #}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}?v=1">{% endblock %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}">{% endblock %}
 {% block content %}
 <div class="head"><div><h1>Map</h1><p class="muted">Hospitals that need blood now, and ready donors per city.</p></div></div>
 <section class="card">
@@ -19,4 +19,4 @@
 <script>const MAP = {places: {{ places|tojson }}, cities: {{ cities|tojson }}};</script>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='vendor/leaflet.js') }}"></script>
-<script src="{{ url_for('static', filename='js/map.js') }}?v=1"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>{% endblock %}

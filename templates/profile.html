@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# The profile page. The left card is shared, and the right side depends on the role. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}?v=26">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">{% endblock %}
 {% from "_parts.html" import icon %}
 {% block content %}
 <div class="head"><h1>Profile</h1>
@@ -90,4 +90,4 @@
 {% endif %}
 </div></div>
 {% endblock %}
-{% block scripts %}{% if me.role=='hospital' %}<script src="{{ url_for('static', filename='js/location.js') }}?v=2"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if me.role=='hospital' %}<script src="{{ url_for('static', filename='js/location.js') }}"></script>{% endif %}{% endblock %}

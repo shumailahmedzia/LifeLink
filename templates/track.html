@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# The page of one request. What you see depends on who you are:
    asker = the donor who asked for this blood, otherwise a donor, a hospital or an admin. #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}?v=28">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}">{% endblock %}
 {% from "_parts.html" import act, icon, bag %}
 {% block content %}
 {% set asker = r.requester_id is not none and r.requester_id==me.id %}
@@ -156,4 +156,4 @@
 </svg>
 </details>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/track.js') }}?v=9"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/track.js') }}"></script>{% endblock %}

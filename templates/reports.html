@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Charts for a chosen period, for hospitals and admins #}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}?v=25">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dash.css') }}">{% endblock %}
 {% from "_parts.html" import icon %}
 {% from "_dash.html" import tile, bars, status_panel, trend_panel, plural, most %}
 {% block content %}
@@ -25,4 +25,4 @@
   {% if me.role=='admin' and r.hospitals %}<section class="card"><h2>Which hospitals ask for blood</h2><p class="muted">Requests posted by each hospital</p>{{ bars(r.hospitals, 'request') }}</section>{% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}?v=9"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dash.js') }}"></script>{% endblock %}

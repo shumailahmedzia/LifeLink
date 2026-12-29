@@ -73,5 +73,20 @@ body { font-family: "Schibsted Grotesk",var(--urdu); line-height: 1.7; }
 }
 
 /* The landing page keeps its layout. Only the texts run from right to left. */
-.story .copy :is(h1,h2,p) { unicode-bidi: plaintext; text-align: left; }
-.story :is(h1,h2) { line-height: 1.4; }
+.story { font-family: Inter,var(--urdu); }
+.story :is(p,h2,.actions) { direction: rtl; }
+.story .text p { max-width: none!important; }  /* so its right edge lines up with the heading */
+.story :is(h1,h2) { letter-spacing: 0; line-height: 1.4; }
+.story h1 { font-size: calc(var(--title)*.8); }
+.story h2 { margin: .1em 0; font-size: min(5.6vw,10vh); }
+.story #collect h2 { font-size: min(8vw,14vh); }
+.story .eyebrow { letter-spacing: 0; font-size: clamp(14px,1.1vw,19px); }
+
+@media(min-aspect-ratio:9/10) {
+  .story #flow { width: 35%; }  /* clear of the blood cells */
+}
+
+@media(max-aspect-ratio:9/10) {
+  .story h2 { font-size: min(9vw,5vh); }
+  .story #collect h2 { font-size: min(13vw,7vh); }
+}
