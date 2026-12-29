@@ -74,6 +74,30 @@ class ConfirmRequest(Command):
         self.manager.confirm(self.request_id, self.user)
 
 
+class DropDonor(Command):
+    """A donor who accepted cannot come. There is no undo, but they can accept again."""
+    label = "Took a donor off the request"
+
+    def __init__(self, manager, user, request_id=None, donor_id=None):
+        super().__init__(manager, user, request_id)
+        self.donor_id = donor_id
+
+    def execute(self):
+        self.manager.drop(self.request_id, self.user, self.donor_id)
+
+
+class PickTime(Command):
+    """A donor says when they will come. Picking again replaces the time."""
+    label = "Picked a time"
+
+    def __init__(self, manager, user, request_id=None, slot=""):
+        super().__init__(manager, user, request_id)
+        self.slot = slot
+
+    def execute(self):
+        self.manager.pick_time(self.request_id, self.user, self.slot)
+
+
 class UndoableCommand(Command):
     """Remembers what the request was like before, so it can be put back."""
     can_undo = True
@@ -92,11 +116,15 @@ class AcceptRequest(UndoableCommand):
 
 
 class FulfilRequest(UndoableCommand):
-    """The donation is complete."""
+    """One donor has donated."""
     label = "Marked it as completed"
 
+    def __init__(self, manager, user, request_id=None, donor_id=None):
+        super().__init__(manager, user, request_id)
+        self.donor_id = donor_id
+
     def execute(self):
-        self.change = self.manager.fulfil(self.request_id, self.user)
+        self.change = self.manager.fulfil(self.request_id, self.user, self.donor_id)
 
 
 class CancelRequest(UndoableCommand):
@@ -144,6 +172,8 @@ class CommandHistory:
             return None
         command = UNDOABLE[row["action"]](self.manager, user, request_id)
         command.change = json.loads(row["change"])
+        if "version" not in command.change:
+            return None  # logged before a request could have several donors
         return command
 
     def undo(self, user, request_id):

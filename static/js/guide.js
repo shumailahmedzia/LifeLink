@@ -19,7 +19,7 @@ function explore() {
   // The same answer as a sentence, for screen readers
   const names = matches.length === GUIDE.groups.length
     ? "every blood group"
-    : new Intl.ListFormat("en").format(matches);  // "A+, B+, and O+"
+    : new Intl.ListFormat(document.documentElement.lang).format(matches);  // "A+, B+, and O+"
   const verb = side === "donor" ? "give to" : "receive from";
   document.getElementById("answer").textContent = `${chosen} can ${verb} ${names}.`;
 }

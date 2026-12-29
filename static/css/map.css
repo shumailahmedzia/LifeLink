@@ -1,0 +1,76 @@
+/* Map page */
+
+#map {
+  height: min(560px,65vh);
+  border-radius: var(--bag-small);
+  background: var(--tint);
+  z-index: 0;  /* keeps the map below the menu and the alerts */
+}
+
+#map+p { margin-top: 12px; }
+
+.leaflet-container {
+  font: inherit;
+  font-size: .92rem;
+}
+
+.leaflet-popup-content :is(b,small,a,span) { display: block; }
+.leaflet-container .leaflet-popup-content a { color: #b80018; }
+
+/* the street map is light, so it is dimmed in dark mode */
+[data-theme=dark] .leaflet-tile-pane { filter: brightness(.7) saturate(.7); }
+
+.map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  list-style: none;
+  padding: 0;
+  margin-bottom: 14px;
+  font-size: .92rem;
+}
+
+.map-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-key i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.map-key .crit { background: #b80018; }
+.map-key .need { background: #e0a030; }
+.map-key .calm { background: #8d7478; }
+
+.map-key .donors {
+  border: 2px solid #1f6b3d;
+  background: #1f6b3d33;
+}
+
+.map-list {
+  list-style: none;
+  padding: 0;
+}
+
+.map-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.map-list li:first-child { border-top: 0; }
+.map-list small { display: block; }
+
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

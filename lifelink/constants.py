@@ -48,3 +48,7 @@ UNCONFIRMED = ("Pending", "Declined")
 
 # Days a donor must rest between donations (simplified, real rules differ)
 DONATION_GAP_DAYS = 90
+
+# When a donor may come: the full hours from 9:00 to 17:00, up to a week ahead
+DONATION_HOURS = range(9, 18)
+DAYS_AHEAD = 7

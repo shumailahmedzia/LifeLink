@@ -42,8 +42,9 @@ class Insights:
     def supply(self):
         """Per blood group: ready donors who can give to it, against units needed."""
         donors = self._ready_donors()
-        rows = self.db.query("SELECT blood_group, SUM(units) units FROM requests "
-                             "WHERE state='Open' GROUP BY blood_group")
+        rows = self.db.query("SELECT blood_group, SUM(units - (SELECT COUNT(*) FROM "
+                             "donations d WHERE d.request_id=requests.id)) units "
+                             "FROM requests WHERE state='Open' GROUP BY blood_group")
         units_needed = {row["blood_group"]: row["units"] for row in rows}
 
         result = []
@@ -176,16 +177,22 @@ class Insights:
                 for donor in donors]
 
     def candidates(self, row):
-        """Donors alerted for a request, nearest first. No phone numbers."""
-        rows = self.db.query("SELECT u.id, u.name, u.blood_group, u.city, u.donations "
-                             "FROM matches m JOIN users u ON u.id=m.donor_id "
+        """Donors alerted for a request, nearest first. A phone number is shown only
+        for a donor who accepted and has not donated yet."""
+        rows = self.db.query("SELECT u.id, u.name, u.blood_group, u.city, u.donations, "
+                             "u.phone, d.done, d.slot FROM matches m "
+                             "JOIN users u ON u.id=m.donor_id LEFT JOIN donations d ON "
+                             "d.request_id=m.request_id AND d.donor_id=u.id "
                              "WHERE m.request_id=?", (row["id"],))
+        active = row["state"] in ("Open", "Matched")
         result = [dict(name=donor["name"], group=donor["blood_group"], city=donor["city"],
                        donations=donor["donations"],
-                       accepted=donor["id"] == row["donor_id"],
+                       id=donor["id"], accepted=donor["done"] is not None,
+                       done=donor["done"] == 1, slot=donor["slot"],
+                       phone=donor["phone"] if active and donor["done"] == 0 else None,
                        km=round(distance_km(donor["city"], row["city"])))
                   for donor in rows]
-        # The donor who accepted comes first, then the nearest
+        # Donors who accepted come first, then the nearest
         return sorted(result, key=lambda donor: (not donor["accepted"], donor["km"]))
 
     def preview(self, hospital, group, city, urgency, strategy):

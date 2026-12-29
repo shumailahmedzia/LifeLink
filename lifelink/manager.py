@@ -4,9 +4,11 @@ The commands in patterns/command.py call these methods, and the methods use the
 other design patterns to do the work.
 """
 import threading
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 
-from .constants import BLOOD_GROUPS, CITIES, URGENCY
+from .constants import (BLOOD_GROUPS, CITIES, DAYS_AHEAD, DONATION_GAP_DAYS,
+                        DONATION_HOURS, URGENCY)
+from .mail import Outbox
 from .models import BloodRequest
 from .patterns.adapter import EmailAdapter, MailService, SmsAdapter, SmsGateway
 from .patterns.chain import eligibility_chain
@@ -20,11 +22,26 @@ def time_now():
     return datetime.now().isoformat(timespec="minutes")
 
 
+def free_slots():
+    """The times a donor can pick, as (day, [times]). Hours that have passed are left out."""
+    now = datetime.now()
+    days = []
+    for ahead in range(DAYS_AHEAD):
+        day = now.date() + timedelta(days=ahead)
+        times = [datetime.combine(day, time(hour)) for hour in DONATION_HOURS]
+        times = [moment.isoformat(timespec="minutes") for moment in times if moment > now]
+        if times:
+            days.append((day, times))
+    return days
+
+
 class RequestManager:
     def __init__(self, db):
         self.db = db
+        self.outbox = Outbox()  # real emails wait here until the page is done
         # Every alert goes out through both of these channels
-        self.senders = [SmsAdapter(SmsGateway(db)), EmailAdapter(MailService(db))]
+        self.senders = [SmsAdapter(SmsGateway(db)),
+                        EmailAdapter(MailService(db, self.outbox))]
         # Only one request may change at a time, so two donors cannot both accept it
         self.write_lock = threading.Lock()
 
@@ -57,43 +74,39 @@ class RequestManager:
         row = self.db.one("SELECT * FROM requests WHERE id=?", (request_id,))
         if row is None:
             raise InvalidAction("Request not found")
-        request = BloodRequest(**dict(row))
-        request.loaded = (request.state, request.donor_id)  # see _save
-        return request
+        donors = self.db.query("SELECT donor_id, done FROM donations WHERE request_id=?",
+                               (request_id,))
+        return BloodRequest(**dict(row),
+                            waiting=[d["donor_id"] for d in donors if not d["done"]],
+                            donated=[d["donor_id"] for d in donors if d["done"]])
 
     def _save(self, request):
-        """Stores the new state, and the donor if there is one. Only works when the
-        request is still as it was loaded. Online, several copies of the site can run
-        at once, and the lock only guards one of them."""
+        """Stores the new state. Only works when the request is still as it was loaded.
+        Online, several copies of the site can run at once, and the lock only guards
+        one of them. So call this first, before saving anything else."""
         changed = self.db.change(
-            "UPDATE requests SET state=?, donor_id=? WHERE id=? AND state=? AND donor_id IS ?",
-            (request.state, request.donor_id, request.id, *request.loaded))
+            "UPDATE requests SET state=?, version=version+1 WHERE id=? AND version=?",
+            (request.state, request.id, request.version))
         if not changed:
             raise InvalidAction("Someone else just changed this request. Please try again.")
-        request.loaded = (request.state, request.donor_id)
+        request.version += 1
 
     # ---------- Sending messages ----------
 
-    def _send(self, users, message, request):
-        """Sends a message about a request to each user, by SMS and email."""
+    def _send(self, users, message, request=None):
+        """Sends a message to each user, by SMS and email."""
         for user in users:
             for sender in self.senders:
-                sender.send(user, message, request.id)
+                sender.send(user, message, request.id if request else None)
 
-    def _people(self, request):
-        """Everyone who should hear about changes to this request."""
+    def _tell(self, request, *donor_ids, start=""):
+        """Tells the hospital, the person who asked and these donors about a change."""
         people = []
-        for user_id in (request.hospital_id, request.requester_id, request.donor_id):
-            # There may be no donor yet, and most requests have no requester
-            user = self.user(user_id) if user_id else None
+        for user_id in (request.hospital_id, request.requester_id, *donor_ids):
+            user = self.user(user_id) if user_id else None  # most have no requester
             if user:
                 people.append(user)
-        return people
-
-    def _save_and_tell(self, request):
-        """Stores a change, then tells everyone who is involved."""
-        self._save(request)
-        self._send(self._people(request), request.status_message(), request)
+        self._send(people, start + request.status_message(), request)
 
     # ---------- Checks ----------
 
@@ -140,10 +153,23 @@ class RequestManager:
         matched = self.find_donors(request, strategy)
         for donor in matched:
             self.db.execute("INSERT INTO matches VALUES(?,?)", (request.id, donor.id))
-        self._send(matched, f"{request.urgency} need: {request.units} unit(s) of "
-                            f"{request.blood_group} in {request.city}. "
-                            "Open LifeLink to help.", request)
+        self._send(matched, self._need(request), request)
         return matched
+
+    @staticmethod
+    def _need(request):
+        """The alert that donors get."""
+        return (f"{request.urgency} need: {request.units - request.found} unit(s) of "
+                f"{request.blood_group} in {request.city}. Open LifeLink to help.")
+
+    def _alert_again(self, request, dropped_id):
+        """A donor dropped out, so ask the others who were alerted and can still help."""
+        chain = eligibility_chain()
+        rows = self.db.query("SELECT donor_id FROM matches WHERE request_id=?", (request.id,))
+        busy = {dropped_id, *request.waiting, *request.donated}
+        others = [self.user(row["donor_id"]) for row in rows if row["donor_id"] not in busy]
+        self._send([donor for donor in others if chain.check(donor, request) is None],
+                   self._need(request), request)
 
     # ---------- Step 1: a request is made ----------
 
@@ -201,7 +227,8 @@ class RequestManager:
             if not hospital.verified:
                 raise InvalidAction("An admin must verify your hospital first")
             request.confirm()
-            self._save_and_tell(request)
+            self._save(request)
+            self._tell(request)
             return self._alert_donors(request, "urgency")
 
     # accept, fulfil and cancel return what they changed, so it can be undone
@@ -221,25 +248,61 @@ class RequestManager:
             reason = eligibility_chain().check(donor, request)
             if reason:
                 raise InvalidAction(reason)
-            before = (request.state, request.donor_id)
+            before = request.state
             request.accept(donor.id)
-            self._save_and_tell(request)
-            return dict(before=before, after=request.state)
+            self._save(request)
+            self.db.execute("INSERT INTO donations(request_id,donor_id) VALUES(?,?)",
+                            (request_id, donor.id))
+            self._tell(request, donor.id)
+            return dict(action="accept", before=before, donor=donor.id, version=request.version)
+
+    def pick_time(self, request_id, donor, slot):
+        """A donor who accepted says when they will come."""
+        with self.write_lock:
+            request = self.get(request_id)
+            if request.state not in ("Open", "Matched") or donor.id not in request.waiting:
+                raise InvalidAction("You have no donation waiting on this request")
+            if not any(slot in times for _, times in free_slots()):
+                raise InvalidAction("Choose a time from the list")
+            self.db.execute("UPDATE donations SET slot=? WHERE request_id=? AND donor_id=?",
+                            (slot, request_id, donor.id))
+            when = datetime.fromisoformat(slot).strftime("%d %b %Y, %H:%M")
+            self._send([self.user(request.hospital_id)],
+                       f"{donor.name} plans to come on {when} (request #{request_id}).", request)
+
+    def drop(self, request_id, user, donor_id):
+        """A donor who accepted cannot come, so their unit needs someone else."""
+        with self.write_lock:
+            request = self.get(request_id)
+            if user.id != donor_id:  # donors may only take themselves off
+                request = self._own(request_id, user)
+            request.drop(donor_id)
+            self._save(request)
+            self.db.execute("DELETE FROM donations WHERE request_id=? AND donor_id=?",
+                            (request_id, donor_id))
+            self._tell(request, donor_id, start="A donor cannot come. ")
+            self._alert_again(request, donor_id)
 
     # ---------- Step 3: the request ends ----------
 
-    def fulfil(self, request_id, user):
-        """The donation happened. It is added to the donor's record."""
+    def fulfil(self, request_id, user, donor_id=None):
+        """One donor has donated. It is added to the donor's record."""
         with self.write_lock:
             request = self._own(request_id, user)
-            before = (request.state, request.donor_id)
-            request.fulfil()
-            self._save_and_tell(request)
+            if donor_id is None and len(request.waiting) == 1:
+                donor_id = request.waiting[0]  # nobody else it could be
+            before = request.state
+            request.fulfil(donor_id)
+            self._save(request)
+            self.db.execute("UPDATE donations SET done=1 WHERE request_id=? AND donor_id=?",
+                            (request_id, donor_id))
             old_date = self.db.one("SELECT last_donation FROM users WHERE id=?",
-                                   (request.donor_id,))["last_donation"]
+                                   (donor_id,))["last_donation"]
             self.db.execute("UPDATE users SET donations=donations+1, last_donation=? "
-                            "WHERE id=?", (date.today().isoformat(), request.donor_id))
-            return dict(before=before, after=request.state, last_donation=old_date)
+                            "WHERE id=?", (date.today().isoformat(), donor_id))
+            self._tell(request, donor_id)
+            return dict(action="fulfil", before=before, donor=donor_id,
+                        last_donation=old_date, version=request.version)
 
     def cancel(self, request_id, user):
         """Closes a request without a donation."""
@@ -248,29 +311,61 @@ class RequestManager:
             # The person who asked may withdraw. Anyone else must own the request.
             if user.id != request.requester_id:
                 request = self._own(request_id, user)
-            before = (request.state, request.donor_id)
+            before = request.state
             request.cancel()
-            self._save_and_tell(request)
-            return dict(before=before, after=request.state)
+            self._save(request)
+            self._tell(request, *request.waiting)
+            return dict(action="cancel", before=before, version=request.version)
 
     # ---------- Undo ----------
 
     def restore(self, request_id, change):
         """Puts a request back to how it was before accept, fulfil or cancel."""
-        old_state, old_donor_id = change["before"]
+        donor_id = change.get("donor")
         with self.write_lock:
             request = self.get(request_id)
-            if request.state != change["after"]:
+            if request.version != change["version"]:
                 raise InvalidAction("This request has changed since then")
-            if old_state == "Pending" and self._has_pending(request.requester_id):
+            if change["before"] == "Pending" and self._has_pending(request.requester_id):
                 raise InvalidAction("There is already a newer request waiting for a hospital")
-            people = self._people(request)  # includes the donor who may now drop out
-            helper_id = request.donor_id
-            request.restore(old_state, old_donor_id)
+            request.restore(change["before"])
             self._save(request)
-            if change["after"] == "Fulfilled":
+            if change["action"] == "accept":
+                self.db.execute("DELETE FROM donations WHERE request_id=? AND donor_id=?",
+                                (request_id, donor_id))
+            elif change["action"] == "fulfil":
+                self.db.execute("UPDATE donations SET done=0 WHERE request_id=? AND donor_id=?",
+                                (request_id, donor_id))
                 # Take the donation off the donor's record again
                 self.db.execute("UPDATE users SET donations=donations-1, last_donation=? "
-                                "WHERE id=?", (change["last_donation"], helper_id))
-            self._send(people, "The last action was undone. " + request.status_message(),
-                       request)
+                                "WHERE id=?", (change["last_donation"], donor_id))
+            request = self.get(request_id)  # with the donors as they are now
+            people = {*request.waiting, donor_id} - {None}
+            self._tell(request, *people, start="The last action was undone. ")
+
+    # ---------- Reminders ----------
+
+    def remind_rested(self, donor_id=None):
+        """Tells donors that their rest is over. Every donation is reminded about once.
+        Runs once a day for everyone, and for one donor when they open LifeLink."""
+        today = date.today()
+        newest = (today - timedelta(days=DONATION_GAP_DAYS)).isoformat()
+        # Two weeks, so a day that was missed is caught up, but old news is not sent
+        oldest = (today - timedelta(days=DONATION_GAP_DAYS + 14)).isoformat()
+        sql = ("SELECT id, last_donation FROM users WHERE role='donor' AND available=1 "
+               "AND last_donation BETWEEN ? AND ? AND reminded IS NOT last_donation")
+        args = [oldest, newest]
+        if donor_id:
+            sql += " AND id=?"
+            args.append(donor_id)
+        count = 0
+        for row in self.db.query(sql, args):
+            # Only one copy of the site can mark it, so nobody gets it twice
+            count += (marked := self.db.change(
+                "UPDATE users SET reminded=? WHERE id=? AND reminded IS NOT ?",
+                (row["last_donation"], row["id"], row["last_donation"])))
+            if marked:
+                self._send([self.user(row["id"])],
+                           "Your rest is over: you can donate blood again. Thank you for "
+                           "helping. We will alert you when a patient needs you.")
+        return count

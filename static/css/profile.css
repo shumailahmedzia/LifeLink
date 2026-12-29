@@ -352,3 +352,29 @@
     justify-content: center;
   }
 }
+
+/* forms that open on the profile: details, password and location */
+
+.edit {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  text-align: start;
+}
+
+.edit summary {
+  width: max-content;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit form { margin-top: 12px; }
+
+.edit label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+.edit :is(input,select) { font-weight: 400; }

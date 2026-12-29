@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# Opened from the link in the email #}
+{% block content %}
+<div class="auth">
+  <h1>Choose a new password</h1>
+  <form method="post" class="card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>New password (at least 6 characters)<input type="password" name="password" minlength="6" autocomplete="new-password" required></label>
+    <button class="btn">Save</button>
+  </form>
+</div>
+{% endblock %}

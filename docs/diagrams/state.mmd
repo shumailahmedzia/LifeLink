@@ -4,8 +4,9 @@ stateDiagram-v2
   Pending --> Open : hospital confirms need
   Pending --> Declined : decline or withdraw
   Declined --> [*]
-  Open --> Matched : donor accepts
-  Matched --> Fulfilled : hospital confirms
+  Open --> Matched : every unit has a donor
+  Matched --> Open : a donor cannot come
+  Matched --> Fulfilled : every unit donated
   Open --> Cancelled : cancel
   Matched --> Cancelled : cancel
   Fulfilled --> [*]

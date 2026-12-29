@@ -18,7 +18,7 @@ sequenceDiagram
   D->>I: run(AcceptRequest)
   I->>M: execute: accept()
   M->>R: accept(donor)
-  R->>R: Open to Matched
+  R->>R: Open to Matched when every unit has a donor
   M->>A: send(status)
   A-->>H: donor found
   opt pressed by mistake, within 10 minutes
@@ -26,7 +26,11 @@ sequenceDiagram
     I->>M: undo: restore()
     M->>R: Matched back to Open
   end
-  H->>I: run(FulfilRequest)
+  D->>I: run(PickTime)
+  I->>M: execute: pick_time()
+  M->>A: send(time)
+  A-->>H: donor will come then
+  H->>I: run(FulfilRequest) for each donor
   I->>M: execute: fulfil()
-  M->>R: fulfil()
-  R->>R: Matched to Fulfilled
+  M->>R: fulfil(donor)
+  R->>R: Matched to Fulfilled after the last donation

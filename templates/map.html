@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# Verified hospitals and what they need. map.js draws it with Leaflet (static/vendor). #}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}?v=1">{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Map</h1><p class="muted">Hospitals that need blood now, and ready donors per city.</p></div></div>
+<section class="card">
+  <ul class="map-key"><li><i class="crit"></i>Critical need</li><li><i class="need"></i>Needs blood</li><li><i class="calm"></i>No open request</li><li><i class="donors"></i>Ready donors</li></ul>
+  <div id="map" role="region" aria-label="Map"></div>
+  <p class="muted">Donors are only counted per city. A hospital with a dashed edge has not saved its exact location, so it is shown near the middle of its city.</p>
+</section>
+{# The same information as a list, for screen readers and for when the map does not load #}
+{% set busy = places|selectattr('needs')|list %}
+<section class="card"><h2>Open requests</h2>
+  {% if busy %}<ul class="map-list">{% for p in busy %}<li><div><b>{{ p.name }}</b><small>{{ p.city }}</small></div>
+    <div class="needs">{% for n in p.needs %}<{{ 'a href="/request/%d"'|format(n.id)|safe if n.id else 'span' }} class="tag {{ 'crit' if n.critical else 'Open' }}">{{ n.group }}: {{ n.units }} unit{{ '' if n.units==1 else 's' }}</{{ 'a' if n.id else 'span' }}>{% endfor %}</div></li>{% endfor %}</ul>
+  {% else %}<p class="empty">No blood is being requested right now.</p>{% endif %}
+</section>
+<script>const MAP = {places: {{ places|tojson }}, cities: {{ cities|tojson }}};</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}?v=1"></script>{% endblock %}

@@ -18,7 +18,7 @@
 {# The key numbers #}
 <div class="kpis">
   {{ tile('list','Requests you can help',open|length if can else 0,'Waiting for an answer' if can and open else 'Nothing to answer now','/activity','warn') }}
-  {{ tile('hospital','Accepted by you',accepted|length,'Contact the hospital' if accepted else 'None at the moment','','info') }}
+  {{ tile('hospital','Accepted by you',accepted|length,'Choose a time to come' if accepted else 'None at the moment','','info') }}
   {{ tile('heart','Your donations',me.donations,'View certificate' if me.donations else 'Your first one is waiting','/certificate' if me.donations else '','good') }}
   {{ tile('trophy','Your rank','#' ~ rank if me.donations else '–','Among all donors','/heroes') }}
 </div>

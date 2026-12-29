@@ -6,13 +6,14 @@ from .patterns.state import STATES, Open
 class BloodRequest:
     """One request for blood.
 
-    It uses the State pattern: confirm, accept, fulfil and cancel are passed to
+    It uses the State pattern: confirm, accept, fulfil, drop and cancel are passed to
     the current state object, which decides whether they are allowed.
     """
 
     def __init__(self, id, hospital_id, blood_group, city, urgency, units,
-                 state="Open", donor_id=None, created="", requester_id=None,
-                 patient=""):
+                 state="Open", created="", requester_id=None, patient="", version=0,
+                 waiting=(), donated=(), **_):
+        # **_ ignores columns that are no longer used
         self.id = id
         self.hospital_id = hospital_id
         self.blood_group = blood_group
@@ -24,7 +25,15 @@ class BloodRequest:
         # for themselves or for a relative
         self.requester_id = requester_id
         self.patient = patient
-        self.restore(state, donor_id)
+        self.version = version          # goes up with every change
+        self.waiting = list(waiting)    # ids of donors who accepted
+        self.donated = list(donated)    # ids of donors who gave their unit
+        self.restore(state)
+
+    @property
+    def found(self):
+        """Units that have a donor. Every donor gives one unit."""
+        return len(self.waiting) + len(self.donated)
 
     @property
     def state(self):
@@ -35,16 +44,18 @@ class BloodRequest:
         """Moves to a new state. Only the state objects call this."""
         self._state = state
 
-    def restore(self, state_name, donor_id):
+    def restore(self, state_name):
         """Sets the state from its saved name: after loading, or for an undo."""
-        state_class = STATES.get(state_name, Open)
-        self._state = state_class()
-        self.donor_id = donor_id  # empty until a donor accepts
+        self._state = STATES.get(state_name, Open)()
 
     def status_message(self):
         """The message people get when the request changes."""
-        return (f"Request #{self.id} ({self.blood_group}, {self.city}) "
-                f"is now: {STATE_LABELS[self.state]}")
+        name = f"Request #{self.id} ({self.blood_group}, {self.city})"
+        if self.state == "Open" and self.found:
+            return f"{name}: {self.found} of {self.units} units have a donor"
+        if self.state == "Matched" and self.donated:
+            return f"{name}: {len(self.donated)} of {self.units} units donated"
+        return f"{name} is now: {STATE_LABELS[self.state]}"
 
     # Each action is handled by the current state object
 
@@ -54,8 +65,11 @@ class BloodRequest:
     def accept(self, donor_id):
         self._state.accept(self, donor_id)
 
-    def fulfil(self):
-        self._state.fulfil(self)
+    def fulfil(self, donor_id):
+        self._state.fulfil(self, donor_id)
+
+    def drop(self, donor_id):
+        self._state.drop(self, donor_id)
 
     def cancel(self):
         self._state.cancel(self)

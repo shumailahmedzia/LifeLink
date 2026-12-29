@@ -20,7 +20,7 @@
 {% if pending %}<section class="card"><h2>Waiting for you to confirm</h2>{{ request_list(pending, 'hospital') }}</section>{% endif %}
 {# The key numbers #}
 <div class="kpis">
-  {{ tile('clock','Looking for a donor',open|length,'No donor has accepted yet','','warn') }}
+  {{ tile('clock','Looking for a donor',open|length,'Some units still need a donor' if open else 'Nothing is waiting','','warn') }}
   {{ tile('phone','Donor found',matched|length,'Call them to arrange a time' if matched else 'Nobody to call right now','','info') }}
   {{ tile('check','Completed',requests|selectattr('state','equalto','Fulfilled')|list|length,'Since you joined','/reports','good') }}
   {{ tile('users','Donors ready today',totals.ready,'Across all cities','/find') }}
