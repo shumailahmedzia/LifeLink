@@ -13,6 +13,8 @@ A new database is empty. `python seed.py` asks for an email and password, and cr
 a hospital and a donor account that share them. Log in once, then change between the three with
 the "Account" menu on the left.
 
+`python add_admin.py` adds one more admin. It asks for the email and password too.
+
 Other donors and hospitals can sign up on the site. The admin must verify a new hospital before
 it can post requests.
 
