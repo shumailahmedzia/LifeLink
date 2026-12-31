@@ -26,7 +26,8 @@ def add_owner(db, email, password, name, hospital, city, blood_group):
                    (role, shown, email, password, city, group, int(role != "donor")))
 
 
-if __name__ == "__main__":
+def choose_database():
+    """Opens the online database or the one on this computer, and asks which when unsure."""
     if os.environ.get("TURSO_DATABASE_URL"):
         print("Using the online database.")
     else:
@@ -34,7 +35,11 @@ if __name__ == "__main__":
         if url:
             os.environ["TURSO_DATABASE_URL"] = url
             os.environ["TURSO_AUTH_TOKEN"] = getpass("Turso token (stays hidden while you paste): ")
-    db = open_database()
+    return open_database()
+
+
+if __name__ == "__main__":
+    db = choose_database()
     email = input("Email: ").strip().lower()
     password = getpass("Password (at least 6 characters): ")
     name = input("Your name: ").strip()

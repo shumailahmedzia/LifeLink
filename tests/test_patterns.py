@@ -27,6 +27,7 @@ from lifelink.turso import DatabaseError, TursoDatabase
 from lifelink.urdu import translate
 from lifelink.urdu_words import PATTERNS
 from lifelink.web import create_app
+from add_admin import add_admin
 from sample_data import DONOR_NAMES, load_sample_activity, seed
 from seed import add_owner
 
@@ -526,6 +527,19 @@ class AppTests(unittest.TestCase):
         other, _ = self.login("donor@demo.test")
         self.assertEqual(self.send(other, "/switch", role="admin").status_code, 403)
         self.assertNotIn(b'action="/switch"', other.get("/dashboard").data)
+
+    def test_adding_another_admin(self):
+        db = self.app.manager.db
+        add_admin(db, "second@site.test", "secret1", "Second", "Karachi")
+        with self.assertRaises(ValueError):
+            add_admin(db, "second@site.test", "secret1", "Second", "Karachi")
+        client = self.app.test_client()
+        self.send(client, "/login", email="second@site.test", password="secret1")
+        self.assertIn(b"Administration", client.get("/dashboard").data)
+        for page in ("/hospitals", "/reports", "/profile"):
+            self.assertEqual(client.get(page).status_code, 200)
+        saved = db.one("SELECT password FROM users WHERE email='second@site.test'")["password"]
+        self.assertNotIn("secret1", saved)
 
     def test_new_site_has_no_accounts(self):
         handle, path = tempfile.mkstemp(suffix=".db")
