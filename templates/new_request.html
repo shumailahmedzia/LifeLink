@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# The hospital's request form. request.js shows who would be alerted. #}
-{% from "_parts.html" import icon %}
+{% from "_parts.html" import icon, maps_url %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/request.css') }}">{% endblock %}
 {% block content %}
 <div class="head"><div><h1>New blood request</h1><p class="muted">Eligible donors are notified when you submit.</p></div></div>
@@ -8,6 +8,12 @@
 <div class="compose">
 <form method="post" action="/requests" class="card" id="request">
   <input type="hidden" name="csrf" value="{{ csrf }}">
+  {# Which hospital the donors will be sent to. It comes from the account, so nobody can post for another one. #}
+  <section class="from" aria-label="Hospital">{{ icon('hospital') }}
+    <div><b>{{ me.name }}</b><small><span>{{ me.city }}</span> · <span>{{ 'Exact location saved' if me.lat is not none else 'Exact location not saved yet' }}</span></small></div>
+    <div class="actions"><a class="btn small ghost" href="{{ maps_url({'hospital':me.name, 'city':me.city, 'lat':me.lat, 'lng':me.lng}) }}" target="_blank" rel="noopener noreferrer">{{ icon('pin') }}Open in Google Maps</a>
+      <a class="btn small ghost" href="/profile#location">{{ 'Update location' if me.lat is not none else 'Add location' }}</a></div>
+  </section>
   <fieldset><legend>Patient's blood group</legend>
   <div class="picker">{% for g in groups %}<label><input type="radio" name="blood_group" value="{{ g }}" {{ 'checked' if g==picked }}><span>{{ g }}</span></label>{% endfor %}</div></fieldset>
   <div class="fields">

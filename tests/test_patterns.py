@@ -730,9 +730,13 @@ class AppTests(unittest.TestCase):
             html = client.get(page).data.split(b"<main")[1]
             self.assertIn(name, html, page)
             self.assertIn(b"google.com/maps/search/?api=1&amp;query=", html, page)
+        form = hospital.get("/new").data.split(b"<main")[1]
+        self.assertIn(name, form)
+        self.assertIn(b"Exact location not saved yet", form)
         # Once the hospital has saved its exact location, the link opens that spot
         hospital.post("/location", data={"csrf": h, "spot": "24.8921, 67.0743"})
-        self.assertIn(b"query=24.8921%2C67.0743", asker.get("/request/1").data)
+        for client, page in ((asker, "/request/1"), (hospital, "/new")):
+            self.assertIn(b"query=24.8921%2C67.0743", client.get(page).data)
         for client in (hospital, asker):
             link = client.get("/request/1").data.split(b"https://wa.me/?text=")[1].split(b'"')[0]
             self.assertIn(b"A%2B%20blood%20is%20needed", link)
