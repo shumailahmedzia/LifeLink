@@ -299,6 +299,8 @@ WORDS = {
     "Change time": "وقت بدلیں",
     "Time saved. The hospital has been notified.": "وقت محفوظ ہو گیا۔ ہسپتال کو اطلاع دے دی گئی۔",
     "Directions": "راستہ دیکھیں",
+    "Location": "مقام",
+    "Open in Google Maps": "گوگل میپس میں کھولیں",
     "I can't come": "میں نہیں آ سکتا/سکتی",
     "Tell the hospital that you cannot come?": "کیا ہسپتال کو بتا دیں کہ آپ نہیں آ سکتے؟",
     "Donation recorded. Thank you.": "عطیہ درج ہو گیا۔ آپ کا شکریہ۔",

@@ -6,7 +6,7 @@ from .patterns.state import STATES, Open
 class BloodRequest:
     """One request for blood.
 
-    It uses the State pattern: confirm, accept, fulfil, drop and cancel are passed to
+    This is the CONTEXT of the State pattern (see patterns/state.py): confirm, accept, fulfil, drop and cancel are passed to
     the current state object, which decides whether they are allowed.
     """
 
@@ -46,7 +46,8 @@ class BloodRequest:
 
     def restore(self, state_name):
         """Sets the state from its saved name: after loading, or for an undo."""
-        self._state = STATES.get(state_name, Open)()
+        state_class = STATES.get(state_name, Open)  # "Matched" -> the class Matched
+        self._state = state_class()
 
     def status_message(self):
         """The message people get when the request changes."""
@@ -57,7 +58,8 @@ class BloodRequest:
             return f"{name}: {len(self.donated)} of {self.units} units donated"
         return f"{name} is now: {STATE_LABELS[self.state]}"
 
-    # Each action is handled by the current state object
+    # ---------- Actions: each one is handled by the current state object ----------
+    # There is no "if state == ..." here. That is the point of the State pattern.
 
     def confirm(self):
         self._state.confirm(self)

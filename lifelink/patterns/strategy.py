@@ -2,6 +2,11 @@
 
 The hospital picks one on the request form. Every strategy starts from donors
 with compatible blood, and then ranks them in its own way.
+
+WHO PLAYS WHICH ROLE
+    Strategy             (the common parent)  MatchingStrategy
+    Concrete strategies  (the choices)        ByBloodGroup, ByCity, ByUrgency
+    Context              (uses one of them)   RequestManager.find_donors() in manager.py
 """
 from abc import ABC, abstractmethod
 
@@ -10,6 +15,8 @@ from .chain import distance_km
 
 
 class MatchingStrategy(ABC):
+    """STRATEGY. match() is the same for all, so no strategy can skip the blood check.
+    Only rank() differs."""
     label = ""  # the name shown on the request form
 
     def match(self, donors, request):
@@ -27,7 +34,7 @@ class MatchingStrategy(ABC):
 # puts donors with exactly the patient's group first.
 
 class ByBloodGroup(MatchingStrategy):
-    """The patient's exact group first, then the nearest."""
+    """STRATEGY A. The patient's exact group first, then the nearest."""
     label = "Exact blood group first"
 
     def rank(self, donors, request):
@@ -38,7 +45,7 @@ class ByBloodGroup(MatchingStrategy):
 
 
 class ByCity(MatchingStrategy):
-    """Only donors in the same city, with the exact group first."""
+    """STRATEGY B. Only donors in the same city, with the exact group first."""
     label = "Same city only"
 
     def rank(self, donors, request):
@@ -49,7 +56,7 @@ class ByCity(MatchingStrategy):
 
 
 class ByUrgency(MatchingStrategy):
-    """The nearest first. Critical alerts everyone, Normal only the closest five."""
+    """STRATEGY C. The nearest first. Critical alerts everyone, Normal only the closest five."""
     label = "Urgency based"
 
     def rank(self, donors, request):

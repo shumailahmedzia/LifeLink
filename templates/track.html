@@ -2,7 +2,7 @@
 {# The page of one request. What you see depends on who you are:
    asker = the donor who asked for this blood, otherwise a donor, a hospital or an admin. #}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}">{% endblock %}
-{% from "_parts.html" import act, icon, bag %}
+{% from "_parts.html" import act, icon, bag, maps_url %}
 {% block content %}
 {% set asker = r.requester_id is not none and r.requester_id==me.id %}
 {# step = how many of the four progress steps are done. -1 means the request was closed. #}
@@ -53,7 +53,7 @@
         </form>
         <div class="actions">
           {% if r.hospital_phone %}<a class="btn ghost" href="tel:{{ r.hospital_phone }}">{{ icon('phone') }}Call {{ r.hospital_phone }}</a>{% endif %}
-          <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query={{ ('%s,%s'|format(r.lat, r.lng) if r.lat is not none else r.hospital ~ ', ' ~ r.city)|urlencode }}" target="_blank" rel="noopener noreferrer">{{ icon('pin') }}Directions</a>
+          <a class="btn ghost" href="{{ maps_url(r) }}" target="_blank" rel="noopener noreferrer">{{ icon('pin') }}Directions</a>
           {{ act(r,'drop',"I can't come",csrf,'btn danger','Tell the hospital that you cannot come?') }}
         </div>
       {% elif r.state=='Fulfilled' %}
@@ -141,7 +141,8 @@
   {% endif %}
   <section class="card"><h2>Details</h2>
     <dl><dt>Blood group</dt><dd>{{ r.blood_group }}</dd><dt>Units</dt><dd>{{ r.units }}</dd><dt>Urgency</dt><dd>{{ r.urgency }}</dd>
-    <dt>Hospital</dt><dd>{{ r.hospital }}</dd><dt>City</dt><dd>{{ r.city }}</dd><dt>Posted</dt><dd>{{ r.created|when }}</dd>
+    <dt>Hospital</dt><dd>{{ r.hospital }}</dd><dt>City</dt><dd>{{ r.city }}</dd>
+    <dt>Location</dt><dd><a class="link" href="{{ maps_url(r) }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></dd><dt>Posted</dt><dd>{{ r.created|when }}</dd>
     {% if r.requester_id and (asker or me.role!='donor') %}<dt>Patient</dt><dd>{{ r.patient }}</dd><dt>Asked by</dt><dd>{{ 'You' if asker else r.requester }}</dd>{% endif %}</dl>
   </section>
 </div>

@@ -723,6 +723,16 @@ class AppTests(unittest.TestCase):
         hospital, h = self.login("hospital@demo.test")
         self.assertNotIn(b"wa.me", hospital.get("/request/1").data)  # not confirmed yet
         hospital.post("/requests/1/confirm", data={"csrf": h})
+        # Everyone sees which hospital it is, with a link to the map
+        name = self.app.manager.user(2).name.encode()
+        for client, page in ((hospital, "/activity"), (hospital, "/request/1"),
+                             (asker, "/request/1")):
+            html = client.get(page).data.split(b"<main")[1]
+            self.assertIn(name, html, page)
+            self.assertIn(b"google.com/maps/search/?api=1&amp;query=", html, page)
+        # Once the hospital has saved its exact location, the link opens that spot
+        hospital.post("/location", data={"csrf": h, "spot": "24.8921, 67.0743"})
+        self.assertIn(b"query=24.8921%2C67.0743", asker.get("/request/1").data)
         for client in (hospital, asker):
             link = client.get("/request/1").data.split(b"https://wa.me/?text=")[1].split(b'"')[0]
             self.assertIn(b"A%2B%20blood%20is%20needed", link)

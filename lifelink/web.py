@@ -1,4 +1,4 @@
-"""LifeLink's web pages. Each route below answers one address (URL).
+"""CONTROLLER LAYER: LifeLink's web pages. Each route below answers one address (URL).
 
 A route does three small things:
   1. reads what the visitor sent,
@@ -6,6 +6,21 @@ A route does three small things:
   3. shows a template or redirects to another page.
 
 app.py in the main folder starts the site.
+
+WHAT IS WHERE, from top to bottom
+    Things every page needs    file versions, emails, Urdu, CSRF check, login_required
+    Public pages               /  /start
+    Sign up, log in, log out   /register  /login  /forgot  /reset  /switch  /logout
+    Helpers for the database   requests_for() decides which requests a user may see
+    Dashboard                  /dashboard, with other figures for each role
+    Pages                      /find  /map  /request/5  /activity  /profile  /reports  ...
+    Data for the JavaScript    /api/live  /api/preview
+    Making a request           /new  /requests  /ask
+    Changing a request         /requests/5/accept  (also confirm, fulfil, cancel, undo ...)
+    Settings                   /availability  /location  /profile  /password  /verify
+
+WHAT HAPPENS ON EVERY VISIT
+    before_request functions -> login_required -> the route -> after_request functions
 """
 import base64
 import csv
@@ -67,7 +82,8 @@ def create_app(db):
         os.environ["TZ"] = "PKT-5"  # Pakistan time, 5 hours ahead of UTC
         if hasattr(time, "tzset"):  # Windows does not have it
             time.tzset()
-    manager = RequestManager(db)
+    # The objects that do the work. The routes below only pass things on to them.
+    manager = RequestManager(db)           # the rules
     history = CommandHistory(db, manager)  # runs, logs and undoes every action
     insights = Insights(db, manager)
     limit = TryLimit(db)  # against guessing passwords
@@ -88,6 +104,7 @@ def create_app(db):
     versions = {}  # {file name: (time of the last change, version)}
 
     def version_of(filename):
+        """A short code made from the contents of a file, or None if there is no such file."""
         path = FOLDER / "static" / filename
         if not path.is_file():
             return None
@@ -104,6 +121,7 @@ def create_app(db):
 
     @app.after_request
     def keep_files(response):
+        """Tells the browser that it may keep a file from static/."""
         if request.endpoint == "static" and response.status_code in (200, 304):
             name = request.view_args["filename"]
             # The style sheets name the fonts without a version, but those never change
@@ -119,10 +137,12 @@ def create_app(db):
 
     @app.after_request
     def send_emails(response):
+        """The page is ready, so now send the emails that it caused."""
         manager.outbox.send_all(site_url())
         return response
 
     def in_urdu():
+        """True when this visitor chose Urdu."""
         return request.cookies.get("language") == "ur"
 
     @app.after_request
@@ -197,6 +217,7 @@ def create_app(db):
 
     @app.errorhandler(HTTPException)
     def show_error(error):
+        """Every abort(403), abort(404) and so on ends up here."""
         return render_template("error.html", error=error), error.code
 
     def login_required(*roles):
@@ -274,6 +295,7 @@ def create_app(db):
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
+        """Shows the form (GET), or checks the email and password (POST)."""
         if request.method == "POST":
             email = request.form.get("email", "").strip().lower()
             password = request.form.get("password", "")
@@ -363,6 +385,7 @@ def create_app(db):
 
     @app.post("/logout")
     def logout():
+        """Forgets who was logged in."""
         session.clear()
         return redirect(url_for("welcome"))
 
@@ -438,6 +461,7 @@ def create_app(db):
     # ---------- Dashboard: each role has its own ----------
 
     def donor_figures(user):
+        """What only a donor's dashboard shows."""
         wait = days_to_wait(user)
 
         # Their own requests for blood that are still going on
@@ -464,16 +488,19 @@ def create_app(db):
                     next_badge=next_badge, rank=rank)
 
     def hospital_figures(user):
+        """What only a hospital's dashboard shows."""
         return dict(trend=insights.trend(hospital_id=user.id),
                     report=insights.report(30, user.id), totals=insights.totals())
 
     def admin_figures():
+        """What only the admin's dashboard shows."""
         return dict(hospitals=insights.hospitals(), trend=insights.trend(),
                     totals=insights.totals(), report=insights.report(30))
 
     @app.route("/dashboard")
     @login_required()
     def dashboard(user):
+        """The home page after logging in. user.dashboard is the template of their role."""
         data = dict(requests=requests_for(user), inbox=inbox_for(user), tab="home",
                     supply=insights.supply())
         if user.role == "donor":
@@ -731,6 +758,7 @@ def create_app(db):
         return redirect(url_for("track", rid=command.request_id))
 
     # ---------- Changing a request: accept, confirm, complete, cancel, undo ----------
+    # The Command pattern. request_action() makes a command, run() gives it to the history.
 
     def run(command, done):
         """Runs a command, then shows the request."""
@@ -875,7 +903,3 @@ def create_app(db):
         return redirect(url_for("hospitals"))
 
     return app
-
-
-if __name__ == "__main__":
-    create_app().run(port=5000)
