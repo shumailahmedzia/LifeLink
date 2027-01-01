@@ -30,6 +30,8 @@ def first_day(days):
 
 
 class Insights:
+    """Answers questions about the data. RequestManager changes things, this class never does."""
+
     def __init__(self, db, manager):
         self.db = db
         self.manager = manager

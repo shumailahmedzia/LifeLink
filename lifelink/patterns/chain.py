@@ -2,6 +2,14 @@
 
 Each check either rejects the donor with a reason, or passes the donor on to
 the next check. A donor who gets through all of them is eligible.
+
+    RequesterCheck -> AvailabilityCheck -> LastDonationCheck -> DistanceCheck -> eligible
+
+WHO PLAYS WHICH ROLE
+    Handler            (one link)        Handler
+    Concrete handlers  (the checks)      the four ...Check classes
+    Client             (starts it)       find_donors(), accept() and _alert_again() in
+                                         manager.py, and preview() in insights.py
 """
 from datetime import date
 from math import asin, cos, radians, sin, sqrt
@@ -29,7 +37,8 @@ def km_between(a, b):
 
 
 class Handler:
-    """One link in the chain. Each check below only has to write reason()."""
+    """HANDLER. One link in the chain, which knows only the link after it.
+    Each check below only has to write reason(). Passing on is done here, once."""
 
     def __init__(self, next_handler=None):
         self.next = next_handler
@@ -44,11 +53,12 @@ class Handler:
         return self.next.check(donor, request)
 
     def reason(self, donor, request):
+        """Why this donor is rejected, or None. Each check writes its own version."""
         raise NotImplementedError
 
 
 class RequesterCheck(Handler):
-    """Nobody is asked to answer their own call for help."""
+    """CHECK 1. Nobody is asked to answer their own call for help."""
 
     def reason(self, donor, request):
         if donor.id is not None and donor.id == request.requester_id:
@@ -57,7 +67,7 @@ class RequesterCheck(Handler):
 
 
 class AvailabilityCheck(Handler):
-    """The donor must have alerts turned on."""
+    """CHECK 2. The donor must have alerts turned on."""
 
     def reason(self, donor, request):
         if not donor.available:
@@ -66,7 +76,7 @@ class AvailabilityCheck(Handler):
 
 
 class LastDonationCheck(Handler):
-    """The donor must have rested long enough since the last donation."""
+    """CHECK 3. The donor must have rested long enough since the last donation."""
 
     def reason(self, donor, request):
         if donor.last_donation is None:
@@ -78,7 +88,7 @@ class LastDonationCheck(Handler):
 
 
 class DistanceCheck(Handler):
-    """The donor must live close enough. Critical requests reach further."""
+    """CHECK 4. The donor must live close enough. Critical requests reach further."""
 
     LIMITS = {"Normal": 200, "Critical": 1500}  # in km
 
@@ -90,5 +100,9 @@ class DistanceCheck(Handler):
 
 
 def eligibility_chain():
-    """Joins the checks. They run in this order, from the outside in."""
-    return RequesterCheck(AvailabilityCheck(LastDonationCheck(DistanceCheck())))
+    """Joins the checks and returns the first one. Built from the last link to the first,
+    because each link must be given the link that comes after it."""
+    distance = DistanceCheck()                      # 4th, nothing comes after it
+    last_donation = LastDonationCheck(distance)     # 3rd
+    availability = AvailabilityCheck(last_donation)  # 2nd
+    return RequesterCheck(availability)             # 1st

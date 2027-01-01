@@ -4,7 +4,14 @@ A button press does not change the request directly. It creates a command, such
 as AcceptRequest, and hands it to the CommandHistory, which runs it. Because the
 action is now an object, the app can log it and undo it later.
 
-    app.py (client) -> CommandHistory (invoker) -> command -> RequestManager (receiver)
+    web.py (client) -> CommandHistory (invoker) -> command -> RequestManager (receiver)
+
+WHO PLAYS WHICH ROLE
+    Client             (makes the command)   the routes in web.py
+    Invoker            (runs and logs it)    CommandHistory
+    Command            (the common parent)   Command, UndoableCommand
+    Concrete commands  (one per button)      CreateRequest, AcceptRequest, ...
+    Receiver           (does the real work)  RequestManager in manager.py
 """
 import json
 import threading
@@ -19,9 +26,9 @@ UNDO_MINUTES = 10  # after this, people may already have acted on the news
 # ---------- The commands ----------
 
 class Command(ABC):
-    """One action by one user. It keeps everything needed to run it."""
+    """COMMAND. One action by one user. It keeps everything needed to run it."""
     label = ""        # how the action is described in the log
-    can_undo = False
+    can_undo = False  # UndoableCommand below changes this to True
 
     def __init__(self, manager, user, request_id=None):
         self.manager = manager
@@ -33,11 +40,13 @@ class Command(ABC):
         """Does the action."""
 
     def undo(self):
+        """Takes the action back. Refused, unless a command writes its own version."""
         raise InvalidAction("This action cannot be undone")
 
 
-# These three alert people. A sent message cannot be taken back, so they have
-# no undo. The request can still be cancelled.
+# ----- Without undo -----
+# These five alert people, and a sent message cannot be taken back.
+# The request can still be cancelled.
 
 class CreateRequest(Command):
     """A hospital posts a request."""
@@ -98,6 +107,8 @@ class PickTime(Command):
         self.manager.pick_time(self.request_id, self.user, self.slot)
 
 
+# ----- With undo -----
+
 class UndoableCommand(Command):
     """Remembers what the request was like before, so it can be put back."""
     can_undo = True
@@ -136,13 +147,18 @@ class CancelRequest(UndoableCommand):
 
 
 # The log stores the label, and an undo uses it to find the command again
-UNDOABLE = {c.label: c for c in (AcceptRequest, FulfilRequest, CancelRequest)}
+UNDOABLE = {
+    AcceptRequest.label: AcceptRequest,
+    FulfilRequest.label: FulfilRequest,
+    CancelRequest.label: CancelRequest,
+}
 
 
 # ---------- The invoker ----------
 
 class CommandHistory:
-    """Runs commands one at a time, logs them and can undo the last one."""
+    """INVOKER. Runs commands one at a time, logs them and can undo the last one.
+    It never needs to know what a command does, only that it has execute() and undo()."""
 
     def __init__(self, db, manager):
         self.db = db
@@ -152,8 +168,11 @@ class CommandHistory:
     def run(self, command):
         """Runs a command. If it is refused, nothing is logged."""
         with self.lock:
+            # 1. Do it. An InvalidAction error stops here, before anything is logged
             result = command.execute()
+            # 2. Keep what an undo needs, as text, because the log is a database table
             change = json.dumps(command.change) if command.can_undo else None
+            # 3. Write it in the log
             self._log(command, command.label, change)
             return result
 
@@ -166,10 +185,11 @@ class CommandHistory:
         row = self.db.one("SELECT * FROM action_log WHERE request_id=? ORDER BY id DESC LIMIT 1",
                           (request_id,))
         if not row or not row["change"] or row["user_id"] != user.id:
-            return None
+            return None  # nothing logged, no undo for it, or someone else did it
         ran_at = datetime.fromisoformat(row["created"])
         if datetime.now() - ran_at >= timedelta(minutes=UNDO_MINUTES):
-            return None
+            return None  # too long ago
+        # Make the same kind of command again, and give it back what it had changed
         command = UNDOABLE[row["action"]](self.manager, user, request_id)
         command.change = json.loads(row["change"])
         if "version" not in command.change:

@@ -1,6 +1,13 @@
 """FACTORY METHOD pattern: each factory decides which kind of User is created.
 
 Usage: UserFactory.for_role("donor").create(name="Ali", city="Karachi")
+
+WHO PLAYS WHICH ROLE
+    Product            (what is made)     User
+    Concrete products  (the real kinds)   Donor, Hospital, Admin
+    Creator            (the parent)       UserFactory, with the factory method create()
+    Concrete creators  (make one kind)    DonorFactory, HospitalFactory, AdminFactory
+    Client             (asks for one)     RequestManager._to_user() in manager.py
 """
 from abc import ABC, abstractmethod
 from datetime import date
@@ -9,7 +16,7 @@ from datetime import date
 # ---------- The users ----------
 
 class User(ABC):
-    """What every user has in common."""
+    """PRODUCT. What every user has in common."""
     role = "user"
 
     def __init__(self, id=None, name="", email="", city="", phone="", verified=False, **_):
@@ -28,6 +35,7 @@ class User(ABC):
 
 
 class Donor(User):
+    """CONCRETE PRODUCT. Gives blood, and can also ask for it."""
     role = "donor"
     dashboard = "donor.html"
 
@@ -55,6 +63,7 @@ class Donor(User):
 
 
 class Hospital(User):
+    """CONCRETE PRODUCT. Posts requests, after an admin has verified it."""
     role = "hospital"
     dashboard = "hospital.html"
 
@@ -65,6 +74,7 @@ class Hospital(User):
 
 
 class Admin(User):
+    """CONCRETE PRODUCT. Verifies hospitals and sees everything."""
     role = "admin"
     dashboard = "admin.html"
 
@@ -72,6 +82,8 @@ class Admin(User):
 # ---------- The factories ----------
 
 class UserFactory(ABC):
+    """CREATOR. The parent of the three factories below."""
+
     @abstractmethod
     def create(self, **data) -> User:
         """The factory method. Each factory below writes its own version."""
@@ -90,16 +102,22 @@ class UserFactory(ABC):
 
 
 class DonorFactory(UserFactory):
+    """CONCRETE CREATOR. Makes Donor objects."""
+
     def create(self, **data):
         return Donor(**data)
 
 
 class HospitalFactory(UserFactory):
+    """CONCRETE CREATOR. Makes Hospital objects."""
+
     def create(self, **data):
         return Hospital(**data)
 
 
 class AdminFactory(UserFactory):
+    """CONCRETE CREATOR. Makes Admin objects."""
+
     def create(self, **data):
         data["verified"] = True  # admins never need to be verified
         return Admin(**data)

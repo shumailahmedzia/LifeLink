@@ -7,6 +7,13 @@
 A hospital's own request starts at Open. A donor's request starts at Pending.
 It stays Open until every unit has a donor, and is Fulfilled when all have donated.
 When a donor drops out, a Matched request goes back to Open.
+
+WHO PLAYS WHICH ROLE
+    Context          (has a state)        BloodRequest in models.py
+    State            (the common parent)  RequestState
+    Concrete states  (one per status)     Pending, Open, Matched, Fulfilled, Cancelled, Declined
+
+In every method below, "request" is the Context. A state changes it with request.set_state().
 """
 
 
@@ -15,8 +22,8 @@ class InvalidAction(Exception):
 
 
 class RequestState:
-    """The parent of every state. Nothing is allowed unless a state says so."""
-    name = ""
+    """STATE. The parent of every state. Nothing is allowed unless a state says so."""
+    name = ""  # the text that is saved in the database
 
     def confirm(self, request):
         raise InvalidAction("This request does not need confirming")
@@ -39,10 +46,10 @@ class Pending(RequestState):
     name = "Pending"
 
     def confirm(self, request):
-        request.set_state(Open())
+        request.set_state(Open())      # Pending -> Open
 
     def cancel(self, request):
-        request.set_state(Declined())
+        request.set_state(Declined())  # Pending -> Declined
 
 
 class Active(RequestState):
@@ -59,11 +66,11 @@ class Active(RequestState):
         self._take(request, donor_id)
         request.donated.append(donor_id)
         if len(request.donated) >= request.units:
-            request.set_state(Fulfilled())
+            request.set_state(Fulfilled())  # the last unit was given
 
     def drop(self, request, donor_id):
         self._take(request, donor_id)
-        request.set_state(Open())  # this unit needs a new donor
+        request.set_state(Open())  # Matched -> Open: this unit needs a new donor
 
     def cancel(self, request):
         request.set_state(Cancelled())
@@ -78,11 +85,12 @@ class Open(Active):
             raise InvalidAction("You already accepted this request")
         request.waiting.append(donor_id)
         if request.found >= request.units:
-            request.set_state(Matched())
+            request.set_state(Matched())  # Open -> Matched: every unit has a donor
 
 
 class Matched(Active):
-    """Every unit has a donor. Not all of them have donated yet."""
+    """Every unit has a donor. Not all of them have donated yet.
+    It has no accept(), so one donor too many is refused by RequestState."""
     name = "Matched"
 
 

@@ -1,5 +1,10 @@
-"""A small helper around SQLite, the database. Everything is kept in one file.
-Online, turso.py takes its place."""
+"""DATA LAYER: a small helper around SQLite, the database. Everything is kept in one file.
+Online, turso.py takes its place.
+
+The rest of the app only uses these methods:
+    query()    many rows          one()      one row, or None
+    execute()  insert or update   change()   update, and say how many rows changed
+"""
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -79,6 +84,8 @@ WHERE request_id IS NULL;
 
 
 class Database:
+    """The database in a file. TursoDatabase in turso.py inherits from this class."""
+
     def __init__(self, path):
         self.path = path
         self.prepare()
