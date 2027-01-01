@@ -38,7 +38,7 @@
 {# Everything this donor has asked for #}
 <aside class="card fill"><h2>Your requests</h2>
   {% if asked %}<ul class="people">{% for r in asked %}
-    <li><span class="blood">{{ r.blood_group }}</span><span class="grow"><a class="link" href="/request/{{ r.id }}">{{ r.patient }}</a><small>{{ r.hospital }}</small></span><span class="tag {{ r.state }}">{{ r.state|status }}</span></li>{% endfor %}</ul>
+    <li><span class="blood">{{ r.blood_group }}</span><span class="grow"><a class="link" href="/request/{{ r.id }}">{{ r.patient }}</a><small>{{ r.hospital }}, {{ r.city }}</small></span><span class="tag {{ r.state }}">{{ r.state|status }}</span></li>{% endfor %}</ul>
   {% else %}<div class="empty">{{ icon('drop') }}<p>You have not asked for blood.</p></div>{% endif %}
 </aside>
 </div>

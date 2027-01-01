@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# The list of requests. The text changes with the role: donor, hospital or admin. #}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/activity.css') }}">{% endblock %}
-{% from "_parts.html" import act, icon %}
+{% from "_parts.html" import act, icon, maps_url %}
 {% block content %}
 <div class="head"><div><h1>{{ {'donor':'Requests for me','hospital':'My requests','admin':'All requests'}[me.role] }}</h1>
   <p class="muted">{{ {'donor':'Requests you can help with, and the ones you accepted.','hospital':'Requests your hospital posted, and those sent to you to confirm.','admin':'Every request on LifeLink.'}[me.role] }}</p></div>
@@ -22,13 +22,13 @@
       <p class="result"><span id="result" role="status"></span> <button type="button" class="clear link" id="clear" hidden>Clear filters</button></p>
     </div>
     <table class="requests" id="requests">
-      <thead><tr><th>Group</th><th>{{ 'City' if me.role=='hospital' else 'Hospital and city' }}</th><th>Units</th><th>Urgency</th><th>Status</th><th>Posted</th><th><span class="sr">Actions</span></th></tr></thead>
+      <thead><tr><th>Group</th><th>Hospital and city</th><th>Units</th><th>Urgency</th><th>Status</th><th>Posted</th><th><span class="sr">Actions</span></th></tr></thead>
       <tbody>
       {% for r in requests %}
       {# The data- values are what the filters look at #}
       <tr data-state="{{ r.state }}" data-urgency="{{ r.urgency }}" data-text="#{{ r.id }} {{ r.blood_group }} {{ r.city }} {{ r.hospital }} {{ (r.donor or '') if me.role!='donor' }}">
         <td class="c-group"><span class="blood">{{ r.blood_group }}</span> <small>#{{ r.id }}</small></td>
-        <td class="c-place">{% if me.role=='hospital' %}{{ r.city }}{% else %}{{ r.hospital }}<small>{{ r.city }}</small>{% endif %}</td>
+        <td class="c-place">{{ r.hospital }}<small><span>{{ r.city }}</span> · <a class="link" href="{{ maps_url(r) }}" target="_blank" rel="noopener noreferrer" aria-label="Open in Google Maps">Map</a></small></td>
         <td data-label="Units">{{ r.found ~ ' of ' ~ r.units if r.units > 1 and r.found and me.role!='donor' else r.units }}</td>
         <td data-label="Urgency">{% if r.urgency=='Critical' %}<span class="tag crit">Critical</span>{% else %}{{ r.urgency }}{% endif %}</td>
         <td class="c-state"><span class="tag {{ r.state }}">{{ r.state|status }}</span></td>

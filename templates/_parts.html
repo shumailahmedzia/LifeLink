@@ -38,6 +38,9 @@
 </form>
 {% endmacro %}
 
+{# The hospital of a request on Google Maps: its exact spot when it saved one, otherwise its name #}
+{% macro maps_url(r) %}https://www.google.com/maps/search/?api=1&amp;query={{ ('%s,%s'|format(r.lat, r.lng) if r.lat is not none else r.hospital ~ ', ' ~ r.city)|urlencode }}{% endmacro %}
+
 {# A table of requests #}
 {% macro request_table(requests, empty, csrf='', admin=false) %}
 {% if requests %}
