@@ -1,6 +1,6 @@
-// Finds where the visitor is. Used on two pages:
+// Finds where the visitor is. Used on three pages:
 //   Ask for blood: picks the nearest hospital. The position stays in this browser.
-//   Profile:       a hospital saves its own exact location.
+//   Profile and New request: a hospital saves its own exact location.
 
 const NEAR_KM = 25;        // a hospital further away than this is never picked for you
 const CITY_KM = 60;        // closer than this to the middle of a city counts as being in it
@@ -80,7 +80,7 @@ onLocate($("nearest"), $("nearest-note"), here => {
     + (unsure ? " Hospitals without a distance in the list have not saved their location." : "");
 });
 
-// ---------- Profile of a hospital ----------
+// ---------- Profile of a hospital, and New request ----------
 
 onLocate($("pin"), $("pin-note"), here => {
   if (here.accuracy > PIN_METRES)

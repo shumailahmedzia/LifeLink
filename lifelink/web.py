@@ -433,8 +433,12 @@ def create_app(db):
         return request_rows(user, NEWEST_FIRST)  # an admin sees everything
 
     def asked_by(user):
-        """Blood this donor asked for, for themselves or a relative."""
-        return request_rows(user, "WHERE r.requester_id=? ORDER BY r.id DESC", (user.id,))
+        """Blood this user asked another hospital for."""
+        rows = request_rows(user, "WHERE r.requester_id=? ORDER BY r.id DESC", (user.id,))
+        if user.role == "hospital":
+            for row in rows:
+                row["donor"] = None  # only the hospital that confirms sees the donors
+        return rows
 
     def inbox_for(user):
         """The user's six newest alerts."""
@@ -562,15 +566,16 @@ def create_app(db):
                 break
         if row is None:
             abort(404)
-        # Donors must not see who else was alerted
-        candidates = insights.candidates(row) if user.role != "donor" else []
-        # Nor who did what, so only hospitals and admins get the log
-        log = history.log_for(rid) if user.role != "donor" else []
+        # Donors must not see who else was alerted, nor who did what. The same goes
+        # for a hospital that asked another one.
+        asker = user.id == row["requester_id"]
+        candidates = insights.candidates(row) if user.role != "donor" and not asker else []
+        log = history.log_for(rid) if user.role != "donor" and not asker else []
         return render_template("track.html", r=row, candidates=candidates, log=log,
                                can_undo=history.can_undo(user, rid),
                                undo_minutes=UNDO_MINUTES, slots=free_slots(),
                                site=site_url(),
-                               tab="ask" if user.id == row["requester_id"] else "activity")
+                               tab="ask" if asker and user.role == "donor" else "activity")
 
     @app.route("/alert/<int:alert_id>")
     @login_required()
@@ -593,7 +598,10 @@ def create_app(db):
     @login_required()
     def activity(user):
         """The full list of requests, with filters."""
-        return render_template("activity.html", requests=requests_for(user),
+        rows = requests_for(user)
+        if user.role == "hospital":  # also what it asked other hospitals for
+            rows = sorted(rows + asked_by(user), key=lambda r: (r["created"], r["id"]), reverse=True)
+        return render_template("activity.html", requests=rows,
                                inbox=inbox_for(user), tab="activity")
 
     @app.route("/profile")
@@ -707,7 +715,11 @@ def create_app(db):
         """The hospital's request form. A link may fill in the group and city."""
         group = request.args.get("group")
         city = request.args.get("city")
-        return render_template("new_request.html", urgency=URGENCY,
+        # Every verified hospital: the user's own first, then the ones in the same city
+        places = db.query("SELECT id, name, city, lat, lng FROM users WHERE role='hospital' AND "
+                          "(verified=1 OR id=?) ORDER BY id<>?, city<>?, city, name",
+                          (user.id, user.id, user.city))
+        return render_template("new_request.html", urgency=URGENCY, places=places,
                                strategies=STRATEGIES, tab="new",
                                picked=group if group in BLOOD_GROUPS else "A+",
                                picked_city=city if city in CITIES else user.city)
@@ -717,6 +729,9 @@ def create_app(db):
     def new_request(user):
         """The hospital submitted its request form."""
         form = request.form
+        hospital_id = number(form.get("hospital", "")) or user.id
+        if hospital_id != user.id:
+            return ask_other_hospital(user, hospital_id)
         try:
             command = CreateRequest(
                 manager, user, blood_group=form.get("blood_group"), city=form.get("city"),
@@ -728,6 +743,24 @@ def create_app(db):
             return redirect(url_for("request_form"))
         count = len(matched)
         flash(f"Request posted. {count} donor{'' if count == 1 else 's'} notified.")
+        return redirect(url_for("track", rid=command.request_id))
+
+    def ask_other_hospital(user, hospital_id):
+        """The hospital chose another one. That one must confirm, as with a donor's request,
+        so nobody can alert donors in the name of somebody else."""
+        form = request.form
+        try:
+            if not user.verified:
+                raise InvalidAction("An admin must verify your hospital first")
+            command = AskForBlood(
+                manager, user, hospital_id=hospital_id, blood_group=form.get("blood_group"),
+                urgency=form.get("urgency"), units=number(form.get("units", "")),
+                patient=form.get("patient", ""))
+            history.run(command)
+        except InvalidAction as error:
+            flash(str(error))
+            return redirect(url_for("request_form"))
+        flash("Request sent. The hospital has been asked to confirm it.")
         return redirect(url_for("track", rid=command.request_id))
 
     @app.route("/ask")
@@ -843,7 +876,7 @@ def create_app(db):
             db.execute("UPDATE users SET lat=?, lng=? WHERE id=?",
                        (round(lat, 5), round(lng, 5), user.id))
             flash("Location saved. Donors nearby can now find your hospital.")
-        return redirect(url_for("profile"))
+        return redirect(url_for("request_form" if request.form.get("back") == "new" else "profile"))
 
     @app.post("/profile")
     @login_required()

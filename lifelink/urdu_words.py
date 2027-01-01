@@ -302,7 +302,9 @@ WORDS = {
     "Location": "مقام",
     "Exact location saved": "درست مقام محفوظ ہے",
     "Exact location not saved yet": "درست مقام ابھی محفوظ نہیں",
-    "Add location": "مقام شامل کریں",
+    "Use my current location": "میرا موجودہ مقام استعمال کریں",
+    "This hospital must confirm first. Donors are alerted after that.":
+        "پہلے اس ہسپتال کو تصدیق کرنی ہوگی۔ اس کے بعد عطیہ دہندگان کو اطلاع دی جائے گی۔",
     "Open in Google Maps": "گوگل میپس میں کھولیں",
     "I can't come": "میں نہیں آ سکتا/سکتی",
     "Tell the hospital that you cannot come?": "کیا ہسپتال کو بتا دیں کہ آپ نہیں آ سکتے؟",

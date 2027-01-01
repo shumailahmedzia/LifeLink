@@ -732,7 +732,29 @@ class AppTests(unittest.TestCase):
             self.assertIn(b"google.com/maps/search/?api=1&amp;query=", html, page)
         form = hospital.get("/new").data.split(b"<main")[1]
         self.assertIn(name, form)
-        self.assertIn(b"Exact location not saved yet", form)
+        # It can also choose another verified hospital, which then has to confirm
+        db = self.app.manager.db
+        self.assertNotIn(b'<option value="3"', form)  # not verified, so not in the list
+        ask = lambda: hospital.post("/requests", data={
+            "csrf": h, "hospital": "3", "blood_group": "A+", "units": "1", "city": "Karachi",
+            "urgency": "Critical", "strategy": "urgency", "patient": "Zed Patient"})
+        ask()
+        self.assertIsNone(db.one("SELECT 1 FROM requests WHERE hospital_id=3"))  # not verified
+        db.execute("UPDATE users SET verified=1 WHERE id=3")
+        self.assertIn(b'<option value="3"', hospital.get("/new").data)
+        self.assertTrue(ask().location.endswith("/request/2"))
+        saved = self.app.manager.get(2)
+        self.assertEqual((saved.state, saved.city, saved.requester_id), ("Pending", "Lahore", 2))
+        self.assertIsNone(db.one("SELECT 1 FROM matches WHERE request_id=2"))  # nobody alerted
+        hospital.post("/requests/2/confirm", data={"csrf": h})
+        self.assertEqual(self.app.manager.get(2).state, "Pending")  # not theirs to confirm
+        clinic, c = self.login("clinic@demo.test")
+        clinic.post("/requests/2/confirm", data={"csrf": c})
+        self.assertEqual(self.app.manager.get(2).state, "Open")
+        self.assertIn(b"/request/2", hospital.get("/activity").data)
+        page = hospital.get("/request/2").data
+        self.assertNotIn(b"Alerted donors", page)  # only the clinic sees them
+        self.assertIn(b"Alerted donors", clinic.get("/request/2").data)
         # Once the hospital has saved its exact location, the link opens that spot
         hospital.post("/location", data={"csrf": h, "spot": "24.8921, 67.0743"})
         for client, page in ((asker, "/request/1"), (hospital, "/new")):
