@@ -217,8 +217,6 @@ goes up, their 90 days of rest begin, and the state goes from Matched to Fulfill
 - *Several units:* the request stays Open until every unit has its own donor.
 - *A donor asks for blood* (`POST /ask`): it starts as Pending, and no donor is alerted until the
   hospital confirms it.
-- *A hospital chooses another hospital* on its New request form: the same as above. The other
-  hospital must confirm, so nobody can alert donors in its name.
 
 **Two people at the same moment.** Two donors could press Accept for the last unit together.
 Two things prevent that:

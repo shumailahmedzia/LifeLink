@@ -14,37 +14,6 @@ document.querySelectorAll("[data-step]").forEach(button => {
   });
 });
 
-// ---------- Choosing the hospital ----------
-
-// Your own hospital can alert donors at once. Another hospital has to confirm first,
-// so it needs the patient's name, and its own city is used.
-function placeChosen() {
-  const place = $("hospital").selectedOptions[0];
-  const mine = "mine" in place.dataset;
-  const exact = "exact" in place.dataset;
-  $("place-map").href = place.dataset.map;
-  $("place-map").hidden = false;
-  $("place-note").textContent = mine
-    ? (exact ? "Exact location saved" : "Exact location not saved yet")
-    : "This hospital must confirm first. Donors are alerted after that.";
-  if ($("pin-box")) $("pin-box").hidden = !mine;
-  $("pin-note").textContent = "";
-  $("city-field").hidden = !mine;
-  $("patient-field").hidden = mine;
-  $("patient").required = !mine;
-  $("extra").hidden = !mine;
-  if (!mine) {
-    $("city").value = place.dataset.city;
-    form.querySelector('[name=strategy][value=urgency]').checked = true;  // what confirming uses
-  }
-  $("post").textContent = mine ? "Submit request" : "Send to hospital";
-}
-$("hospital").addEventListener("change", () => {
-  $("city").value = $("hospital").selectedOptions[0].dataset.city;
-  placeChosen();
-});
-placeChosen();
-
 // ---------- Showing the result ----------
 
 // A tip for when no donor was found
@@ -138,7 +107,6 @@ form.addEventListener("submit", () => {
 addEventListener("pageshow", event => {
   if (event.persisted) {
     $("post").disabled = false;
-    placeChosen();
     changed();
   }
 });

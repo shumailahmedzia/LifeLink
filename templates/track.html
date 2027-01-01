@@ -9,7 +9,7 @@
 {% set step = {'Pending':0,'Open':1 if r.alerted else 0,'Matched':2,'Fulfilled':3}.get(r.state, -1) %}
 {% set title = {'Pending':'Waiting for the hospital to confirm','Declined':'Request not confirmed','Open':'Looking for a donor','Matched':'Donor found' if r.units==1 or r.mine==0 else 'Every unit has a donor','Fulfilled':'Donation completed','Cancelled':'Request cancelled'}[r.state] %}
 <div class="track-top">
-  <a class="link" href="{{ '/ask' if asker and me.role=='donor' else '/activity' }}">Back to requests</a>
+  <a class="link" href="{{ '/ask' if asker else '/activity' }}">Back to requests</a>
   <button class="btn ghost small" type="button" id="copy-link" hidden>Copy link</button>
 </div>
 
@@ -118,7 +118,7 @@
 
 {# A long list of donors scrolls past the details. Otherwise both boxes end at the same height. #}
 <div class="cols{{ ' long' if candidates|length > 5 }}">
-  {% if me.role!='donor' and not asker %}
+  {% if me.role!='donor' %}
   <section class="card{{ ' fill' if not candidates }}"><h2>Alerted donors</h2>
     {% if candidates %}<p class="muted">Nearest to {{ r.city }} first. Phone numbers are shared only after a match.</p>
     <ul class="people">

@@ -14,11 +14,23 @@
 
 .compose>form>.actions { margin-top: auto; }
 
-/* The hospital that needs the blood, and where it is */
-.from { margin-bottom: 22px; }
-.from label { font-weight: 600; }
-.from select { font-weight: 400; }
-.from .actions { margin-top: 10px; }
+/* The hospital that posts the request */
+.from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 12px 14px;
+  border: 1px solid var(--field);
+  border-radius: var(--bag-small);
+}
+
+.from>.icon { color: var(--accent); }
+.from>div:not(.actions) { flex: 1 1 200px; }
+.from b { overflow-wrap: anywhere; }
+.from small { display: block; }
+.from .actions { margin: 0; }
 
 .fields {
   display: grid;

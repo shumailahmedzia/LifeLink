@@ -8,16 +8,12 @@
 <div class="compose">
 <form method="post" action="/requests" class="card" id="request">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  {# Every verified hospital, from the database. request.js shows the location of the chosen one. #}
-  <div class="from">
-    <label>Hospital<select name="hospital" id="hospital">
-      {% for p in places %}<option value="{{ p.id }}" data-city="{{ p.city }}" data-map="{{ maps_url({'hospital':p.name, 'city':p.city, 'lat':p.lat, 'lng':p.lng}) }}"{{ ' data-exact' if p.lat is not none }}{{ ' data-mine' if p.id==me.id }}>{{ p.name }}, {{ p.city }}</option>{% endfor %}</select></label>
-    <p class="muted hint-line"><span id="place-note" role="status"></span></p>
-    <div class="actions"><a class="btn small ghost" id="place-map" target="_blank" rel="noopener noreferrer" hidden>{{ icon('pin') }}Open in Google Maps</a>
-      {# location.js shows this button and reads the position from the device #}
-      {% if me.lat is none %}<span id="pin-box"><button type="button" class="btn small ghost" id="pin" form="my-place" hidden>{{ icon('pin') }}Use my current location</button></span>{% endif %}</div>
-    <p class="muted hint-line" id="pin-note" role="status"></p>
-  </div>
+  {# Which hospital the donors will be sent to. It comes from the account, so nobody can post for another one. #}
+  <section class="from" aria-label="Hospital">{{ icon('hospital') }}
+    <div><b>{{ me.name }}</b><small><span>{{ me.city }}</span> · <span>{{ 'Exact location saved' if me.lat is not none else 'Exact location not saved yet' }}</span></small></div>
+    <div class="actions"><a class="btn small ghost" href="{{ maps_url({'hospital':me.name, 'city':me.city, 'lat':me.lat, 'lng':me.lng}) }}" target="_blank" rel="noopener noreferrer">{{ icon('pin') }}Open in Google Maps</a>
+      <a class="btn small ghost" href="/profile#location">{{ 'Update location' if me.lat is not none else 'Add location' }}</a></div>
+  </section>
   <fieldset><legend>Patient's blood group</legend>
   <div class="picker">{% for g in groups %}<label><input type="radio" name="blood_group" value="{{ g }}" {{ 'checked' if g==picked }}><span>{{ g }}</span></label>{% endfor %}</div></fieldset>
   <div class="fields">
@@ -25,9 +21,7 @@
       <div class="stepper"><button type="button" data-step="-1" aria-label="Fewer units">−</button>
       <input type="number" name="units" id="units" value="1" min="1" max="10" required>
       <button type="button" data-step="1" aria-label="More units">+</button></div></div>
-    <label id="city-field">City<select name="city" id="city">{% for c in cities %}<option value="{{ c }}" {{ 'selected' if c==picked_city }}>{{ c }}</option>{% endfor %}</select></label>
-    {# Takes the place of the city when another hospital is chosen, because that one has to check it #}
-    <label id="patient-field" hidden>Patient's name<input name="patient" id="patient" maxlength="80" autocomplete="off"></label>
+    <label>City<select name="city">{% for c in cities %}<option value="{{ c }}" {{ 'selected' if c==picked_city }}>{{ c }}</option>{% endfor %}</select></label>
   </div>
   {% set reach = {'Normal':'Within 200 km', 'Critical':'Within 1,500 km'} %}
   <fieldset><legend>Urgency</legend>
@@ -36,12 +30,11 @@
   {% set about = {'urgency':'Nearest donors first. Critical alerts everyone eligible, Normal alerts the closest five.',
                   'city':'Only donors in the request city, even when it is critical.',
                   'group':"Everyone eligible, listing donors with the patient's own group first."} %}
-  <details class="extra" id="extra"><summary>More options</summary><fieldset><legend>Donor matching</legend>
+  <details class="extra"><summary>More options</summary><fieldset><legend>Donor matching</legend>
   <div class="options three">{% for k, s in strategies.items() %}<label class="option"><input type="radio" name="strategy" value="{{ k }}" {{ 'checked' if k=='urgency' }}><span><b>{{ s.label }}</b><small>{{ about.get(k, '') }}</small></span></label>{% endfor %}</div></fieldset></details>
   <p class="peek"><a class="link" href="#preview" id="peek">See who will be alerted</a></p>
   <div class="actions"><button class="btn" id="post" {{ 'disabled' if not me.verified }}>Submit request</button><a class="btn ghost" href="/dashboard">Back</a></div>
 </form>
-<form method="post" action="/location" id="my-place" hidden><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="lat"><input type="hidden" name="lng"><input type="hidden" name="back" value="new"></form>
 {# The live preview, filled in by request.js #}
 <aside class="card preview" id="preview" aria-label="Preview">
   <h2>Donors to be notified</h2>
@@ -56,4 +49,4 @@
 </aside>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/location.js') }}"></script><script src="{{ url_for('static', filename='js/request.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/request.js') }}"></script>{% endblock %}
